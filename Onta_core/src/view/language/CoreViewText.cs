@@ -251,7 +251,8 @@ public static class CoreViewText
     /// <summary>マニュアルの言語フォルダー名（Onta_manual\ja / Onta_manual\en）です。</summary>
     public static string ManualLanguageFolder => T("ja", "en");
     public static string ManualContents => T("目次", "Contents");
-    public static string ManualLicenseTitle => T("14. ライセンス", "10. Licence");
+    public static string ManualLicenseTitle => T("11. ライセンス", "10. Licence");
+    public static string ManualBack => T("戻る", "Back");
     public static string ManualNotFound => T("マニュアルが見つかりません。", "The manual was not found.");
     public static string ManualNoChapters => T("マニュアル（*.md）がありません。", "No manual pages (*.md) were found.");
 

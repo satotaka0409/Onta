@@ -102,6 +102,28 @@ public sealed class ManualLinkTest
     }
 
     /// <summary>
+    /// 日本語マニュアルの目次から「10. データ構造」へリンクし、そのページから仕様書 4 本へリンクしていること。
+    /// 仕様書は章一覧に並べず、このページからだけ開くため。
+    /// </summary>
+    [Fact]
+    public void BundledJapaneseManual_DataStructurePageLinksAllSpecifications()
+    {
+        var languageDir = Path.Combine(AppContext.BaseDirectory, "manual", "ja");
+        var index = Path.Combine(languageDir, "00_index.md");
+        var page = Path.GetFullPath(Path.Combine(languageDir, "10_データ構造.md"));
+        Assert.True(File.Exists(page), $"同梱されていません: {page}");
+        Assert.Contains(page, LinkedFiles(index), StringComparer.OrdinalIgnoreCase);
+
+        var specificationLinks = LinkedFiles(page).ToList();
+        foreach (var specification in new[] { "data_struct.mdc", "modulation.mdc", "stream.mdc", "history_info.mdc" })
+        {
+            var path = Path.GetFullPath(Path.Combine(languageDir, "specification", specification));
+            Assert.Contains(path, specificationLinks, StringComparer.OrdinalIgnoreCase);
+            Assert.True(ManualLinkResolver.IsManualDocument(path), $"本文に開けません: {path}");
+        }
+    }
+
+    /// <summary>
     /// アプリの csproj で、同じ元ファイルを複数の Content として同梱していないこと（ClickOnce は 1 か所にまとめ、片方が配布されない）。
     /// </summary>
     [Fact]
@@ -183,6 +205,18 @@ public sealed class ManualLinkTest
     private static IEnumerable<(bool IsImage, string Target)> LocalTargets(string document) =>
         MarkdownFlowDocumentRenderer.ExtractLinks(File.ReadAllText(document))
             .Where(link => !ManualLinkResolver.IsExternal(link.Target) && !ManualLinkResolver.IsAnchorOnly(link.Target));
+
+    /// <summary>
+    /// 文書のリンク（画像を除く）が指すローカルファイルの絶対パスを返します。
+    /// </summary>
+    /// <param name="document">文書のパス。</param>
+    /// <returns>リンク先の絶対パス。</returns>
+    private static IEnumerable<string> LinkedFiles(string document) =>
+        LocalTargets(document)
+            .Where(link => !link.IsImage)
+            .Select(link => ManualLinkResolver.TryGetFullPath(Path.GetDirectoryName(document)!, link.Target, out var fullPath) ? fullPath : null)
+            .Where(path => path is not null)
+            .Select(path => path!);
 
     /// <summary>
     /// リンク切れの報告行を作ります。

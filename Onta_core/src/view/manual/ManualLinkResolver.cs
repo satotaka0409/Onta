@@ -26,6 +26,18 @@ internal static class ManualLinkResolver
     public static bool IsAnchorOnly(string url) => string.IsNullOrWhiteSpace(url.Split('#')[0]);
 
     /// <summary>
+    /// マニュアル画面の本文に表示する文書（Markdown の .md、仕様書の .mdc）かどうかを判定します。
+    /// </summary>
+    /// <param name="path">リンク先のファイルパス。</param>
+    /// <returns>.md / .mdc なら true（それ以外は既定のアプリで開く）。</returns>
+    public static bool IsManualDocument(string path)
+    {
+        var extension = Path.GetExtension(path);
+        return string.Equals(extension, ".md", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(extension, ".mdc", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// ローカルのリンク先を、表示中の章のフォルダーを基準に絶対パスへ変換します（#以降は除き、%エスケープは戻します）。
     /// </summary>
     /// <param name="baseDirectory">表示中の章のフォルダー。</param>

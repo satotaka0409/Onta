@@ -17,10 +17,19 @@
                    FontSize="14"
                    FontWeight="SemiBold"
                    VerticalAlignment="Center"/>
-        <Button Content="{x:Static lang:CoreViewText.Reload}"
-                Width="70"
-                HorizontalAlignment="Right"
-                Click="OnReloadClick"/>
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+          <!-- 本文のリンクで開いた文書（仕様書など）から、開く前の文書へ戻る -->
+          <Button x:Name="BackButton"
+                  Content="{x:Static lang:CoreViewText.ManualBack}"
+                  Width="60"
+                  Margin="0,0,6,0"
+                  IsEnabled="False"
+                  Click="OnBackClick"/>
+          <Button Content="{x:Static lang:CoreViewText.Reload}"
+                  Width="70"
+                  Click="OnReloadClick"/>
+        </StackPanel>
       </Grid>
       <TextBlock x:Name="StatusText"
                  DockPanel.Dock="Bottom"

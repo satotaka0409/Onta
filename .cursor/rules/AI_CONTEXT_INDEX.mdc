@@ -35,6 +35,7 @@ alwaysApply: true
   - `Onta_manual/ja/07_履歴画面の使い方.md`
   - `Onta_manual/ja/08_ストリーム画面の使い方.md`
   - `Onta_manual/ja/09_性能測定画面の使い方.md`
+  - `Onta_manual/ja/10_データ構造.md`（日本語のみ。仕様書 `specification/*.mdc` 4 本へのリンク画面。仕様書は章一覧に並べず、このページのリンクからマニュアル画面の本文に開き、「戻る」で戻る）
   - `Onta_manual/en/`（英語版。画面の説明と使い方のみで仕様章なし。アプリは表示言語が日本語以外のときに表示）
   - `Onta_manual/99_licence.md`（ライセンス。日英共通で言語フォルダーの外に置く）
 - 表示言語

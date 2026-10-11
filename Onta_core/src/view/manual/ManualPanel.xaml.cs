@@ -17,16 +17,13 @@ public partial class ManualPanel : UserControl
     private const string ReadmeFileName = "README.md";
     private const string LicenseFileName = "99_licence.md";
 
-    /// <summary>仕様章。00_index.md の「仕様」と同じ順・表示名です。</summary>
-    private static readonly (string FileName, string Title)[] SpecificationChapters =
-    [
-        ("data_struct.mdc", "10. データ構造"),
-        ("modulation.mdc", "11. 変調方式"),
-        ("stream.mdc", "12. ストリーム"),
-        ("history_info.mdc", "13. 履歴情報"),
-    ];
-
     private readonly ObservableCollection<ManualChapter> _chapters = [];
+
+    /// <summary>本文のリンクで文書を開く前に表示していた文書（「戻る」で戻る先。章を選び直したら消す）です。</summary>
+    private readonly Stack<string> _backStack = new();
+
+    /// <summary>本文に表示中の文書のパスです。</summary>
+    private string? _shownPath;
     private bool _initialized;
 
     /// <summary>
@@ -54,6 +51,9 @@ public partial class ManualPanel : UserControl
     public void ReloadChapters()
     {
         var selectedPath = (ChapterList.SelectedItem as ManualChapter)?.FilePath;
+        _backStack.Clear();
+        _shownPath = null;
+        BackButton.IsEnabled = false;
         _chapters.Clear();
 
         var manualDir = AppPaths.ManualDir;
@@ -75,16 +75,7 @@ public partial class ManualPanel : UserControl
             _chapters.Add(new ManualChapter(path, ReadTitle(path)));
         }
 
-        var specificationDir = Path.Combine(manualDir, "specification");
-        foreach (var (fileName, title) in SpecificationChapters)
-        {
-            var path = Path.Combine(specificationDir, fileName);
-            if (File.Exists(path))
-            {
-                _chapters.Add(new ManualChapter(path, title));
-            }
-        }
-
+        // 仕様書（specification\*.mdc）は章一覧に並べず、「10. データ構造」のリンクから本文に開く
         // ライセンスは言語フォルダーの外（Onta_manual 直下）に 1 つだけ置く。言語フォルダーにあればそちらを使う
         var licensePath = new[] { manualDir, Path.GetDirectoryName(manualDir) }
             .Where(dir => !string.IsNullOrEmpty(dir))
@@ -115,11 +106,38 @@ public partial class ManualPanel : UserControl
     /// <param name="e">ルーティングイベント引数。</param>
     private void OnReloadClick(object sender, RoutedEventArgs e)
     {
+        // リンクで開いた文書を表示中なら、読み直した後もその文書と「戻る」先を残す
+        var linkedPath = _backStack.Count > 0 ? _shownPath : null;
+        var backPaths = _backStack.Reverse().ToArray();
         ReloadChapters();
+        if (linkedPath is null || !File.Exists(linkedPath))
+        {
+            return;
+        }
+
+        foreach (var path in backPaths)
+        {
+            _backStack.Push(path);
+        }
+
+        ShowDocument(linkedPath);
     }
 
     /// <summary>
-    /// 章の選択が変わったら、その章の Markdown を表示します。
+    /// 「戻る」押下で、本文のリンクで開く前の文書を表示します。
+    /// </summary>
+    /// <param name="sender">イベント送信元。</param>
+    /// <param name="e">ルーティングイベント引数。</param>
+    private void OnBackClick(object sender, RoutedEventArgs e)
+    {
+        if (_backStack.Count > 0)
+        {
+            ShowDocument(_backStack.Pop());
+        }
+    }
+
+    /// <summary>
+    /// 章の選択が変わったら、「戻る」先を消してその章の Markdown を表示します。
     /// </summary>
     /// <param name="sender">イベント送信元。</param>
     /// <param name="e">選択変更のイベント引数。</param>
@@ -127,21 +145,24 @@ public partial class ManualPanel : UserControl
     {
         if (ChapterList.SelectedItem is ManualChapter chapter)
         {
-            ShowChapter(chapter);
+            _backStack.Clear();
+            ShowDocument(chapter.FilePath);
         }
     }
 
     /// <summary>
-    /// 章ファイルを読み込み、FlowDocument に整形して表示します。
+    /// 文書（章・仕様書）を読み込み、FlowDocument に整形して表示します。
     /// </summary>
-    /// <param name="chapter">表示する章。</param>
-    private void ShowChapter(ManualChapter chapter)
+    /// <param name="path">表示する Markdown（.md / .mdc）のパス。</param>
+    private void ShowDocument(string path)
     {
-        var directory = Path.GetDirectoryName(chapter.FilePath) ?? string.Empty;
+        _shownPath = path;
+        BackButton.IsEnabled = _backStack.Count > 0;
+        var directory = Path.GetDirectoryName(path) ?? string.Empty;
         var renderer = CreateRenderer(directory);
         try
         {
-            DocumentViewer.Document = renderer.Render(File.ReadAllText(chapter.FilePath));
+            DocumentViewer.Document = renderer.Render(File.ReadAllText(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -160,7 +181,8 @@ public partial class ManualPanel : UserControl
     }
 
     /// <summary>
-    /// 本文中のリンクを処理します。マニュアル内の章（.md / 仕様 .mdc）は章を切り替え、http(s) やその他のファイルは既定のアプリで開きます。
+    /// 本文中のリンクを処理します。章一覧にある章は章を切り替え、それ以外の Markdown（仕様書 .mdc など）は本文に開いて「戻る」で戻れるようにし、
+    /// http(s) やその他のファイルは既定のアプリで開きます。
     /// </summary>
     /// <param name="baseDirectory">表示中の章のフォルダー。</param>
     /// <param name="url">Markdown 上のリンク先。</param>
@@ -184,7 +206,7 @@ public partial class ManualPanel : UserControl
         }
 
         var chapter = _chapters.FirstOrDefault(item => PathEquals(item.FilePath, fullPath));
-        if (chapter is not null)
+        if (chapter is not null && !ReferenceEquals(chapter, ChapterList.SelectedItem))
         {
             ChapterList.SelectedItem = chapter;
             ChapterList.ScrollIntoView(chapter);
@@ -195,6 +217,17 @@ public partial class ManualPanel : UserControl
             fullPath,
             AppPaths.ManualDir,
             Path.Combine(AppContext.BaseDirectory, "manual"));
+        if (existing is not null && ManualLinkResolver.IsManualDocument(existing))
+        {
+            if (_shownPath is not null && !PathEquals(_shownPath, existing))
+            {
+                _backStack.Push(_shownPath);
+            }
+
+            ShowDocument(existing);
+            return;
+        }
+
         if (existing is not null)
         {
             OpenWithShell(existing);

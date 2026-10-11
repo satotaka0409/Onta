@@ -18,15 +18,12 @@
 
 ### 仕様
 
-10. [データ構造](./specification/data_struct.mdc)
-11. [変調方式](./specification/modulation.mdc)
-12. [ストリーム](./specification/stream.mdc)
-13. [履歴情報](./specification/history_info.mdc)
+10. [データ構造](./10_データ構造.md)（[データ構造](./specification/data_struct.mdc)・[変調方式](./specification/modulation.mdc)・[ストリーム](./specification/stream.mdc)・[履歴情報](./specification/history_info.mdc)）
 
 ### ライセンス
 
-14. [ライセンス](../99_licence.md)
-15. [第三者ライセンス（Third-Party Notices）](./98_第三者ライセンス.md)
+11. [ライセンス](../99_licence.md)
+12. [第三者ライセンス（Third-Party Notices）](./98_第三者ライセンス.md)
 
 ---
 
