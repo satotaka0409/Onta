@@ -21,7 +21,7 @@ The top of the Stream screen is for sending (recording), and the bottom is for r
 
 | Item | Description |
 | :--- | :--- |
-| Rate | Recording rate (audio bitrate). Choose from 18 / 20 / 23 / 24 / 28 / 30 / 33 / 44 / 50 Kbps |
+| Rate | Recording rate (audio bitrate). Choose from 19 / 21 / 23 / 26 / 28 / 33 / 40 / 44 / 50 Kbps |
 | I/O | Source (File Input / Audio Input), output device, and volume |
 | Input File | The audio file for file input (WAV / FLAC / MP3). Drag and drop onto the path box also works |
 | Input Device | The recording device and volume for audio input |
@@ -63,19 +63,19 @@ A higher rate gives better sound but needs a tape in better condition, because i
 
 | Label | Subcarriers / Modulation | Audio bitrate | Guide |
 | :--- | :--- | :--- | :--- |
-| 18Kbps | 48SC / 8PSK | 18.4 kbps | Most stable. For tapes in poor condition |
-| 20Kbps | 56SC / 8PSK | 20.4 kbps | |
+| 19Kbps | 48SC / 8PSK | 19.6 kbps | Most stable. For tapes in poor condition |
+| 21Kbps | 56SC / 8PSK | 21.6 kbps | |
 | 23Kbps | 64SC / 8PSK | 23.2 kbps | |
-| 24Kbps | 48SC / 16QAM | 24.8 kbps | |
+| 26Kbps | 48SC / 16QAM | 26.4 kbps | |
 | 28Kbps | 56SC / 16QAM | 28.4 kbps | |
-| 30Kbps | 64SC / 16QAM | 30.4 kbps | |
-| 33Kbps | 72SC / 16QAM | 33.2 kbps | For decks whose response reaches about 16 kHz |
-| 44Kbps | 64SC / 64QAM | 44.4 kbps | |
-| 50Kbps | 72SC / 64QAM | 50.4 kbps | Best sound. For a tape and deck in very good condition |
+| 33Kbps | 64SC / 16QAM | 33.2 kbps | |
+| 40Kbps | 48SC / 64QAM | 40.0 kbps | 64QAM without the high frequencies (above 11 kHz). Sensitive to noise |
+| 44Kbps | 56SC / 64QAM | 44.4 kbps | |
+| 50Kbps | 64SC / 64QAM | 50.4 kbps | Best sound. For a tape and deck in very good condition |
 
 - At every rate, recording takes about as long as the song itself.
-- If you are unsure, first check that recording and playback work at 18Kbps, then raise the rate step by step.
-- On decks or tapes that lose treble (above 10 kHz), 56SC, 64SC, and 72SC (20 / 23 / 28 / 30 / 33 / 44 / 50Kbps) tend to be unstable. 64QAM (44 / 50Kbps) is also sensitive to noise, so try it only after 30Kbps works reliably. Checking the FFT and I-Q on the Performance screen first is the surest way (see [9. Using the Performance Screen](./09_using_the_performance_screen.md)).
+- If you are unsure, first check that recording and playback work at 19Kbps, then raise the rate step by step.
+- On decks or tapes that lose treble (above 10 kHz), 56SC and 64SC (21 / 23 / 28 / 33 / 44 / 50Kbps) tend to be unstable. 48SC (19 / 26 / 40Kbps) stays below 11 kHz. 64QAM (40 / 44 / 50Kbps) is also sensitive to noise, so try it only after 33Kbps works reliably. Checking the FFT and I-Q on the Performance screen first is the surest way (see [9. Using the Performance Screen](./09_using_the_performance_screen.md)).
 
 ## 8.4 Step 1: Preparing to Record
 
@@ -132,10 +132,10 @@ All track information is optional. **Items you leave empty are not recorded** (t
 
 Track information is sent a little at a time with each packet, rotating through title, artist, and cover art. Large cover art takes longer to arrive in full at the receiver.
 
-| Cover art size | 18Kbps | 30Kbps | 50Kbps |
+| Cover art size | 19Kbps | 33Kbps | 50Kbps |
 | :--- | :--- | :--- | :--- |
-| 1024 bytes | about 34 s | about 21 s | about 13 s |
-| 4096 bytes | about 2.2 min | about 1.4 min | about 51 s |
+| 1024 bytes | about 32 s | about 19 s | about 13 s |
+| 4096 bytes | about 2.1 min | about 1.3 min | about 51 s |
 
 (Estimates when all three items, title, artist, and cover art, are sent)
 
@@ -197,7 +197,7 @@ Notes:
   - Raise or lower the input volume (the stream cannot be received if it is too low or too high)
   - You do not need to set the rate on the receive side; it is detected automatically
 - The rate appears, but the track information takes a long time
-  - Record at a lower rate (for example, 30Kbps, then 24Kbps, then 18Kbps)
+  - Record at a lower rate (for example, 33Kbps, then 26Kbps, then 19Kbps)
   - Check the deck's recording level and the PC's output volume
   - Adjust the deck's azimuth (use the Lissajous display on the Performance screen)
 - Many receive errors, or a large "Speed" value in the status
@@ -209,7 +209,7 @@ Notes:
 
 ## 8.9 Quickest Path (When in Doubt)
 
-1. Record a short song at 18Kbps with file input (enter only the title)
+1. Record a short song at 19Kbps with file input (enter only the title)
 2. Play the tape and check that the rate and title appear
-3. If the title appears quickly, raise the rate to 24Kbps, then 30Kbps, and record again
+3. If the title appears quickly, raise the rate to 26Kbps, then 33Kbps, and record again
 4. Record for real at the rate that was stable (keep the cover art around 1024 bytes)

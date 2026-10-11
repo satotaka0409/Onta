@@ -168,7 +168,7 @@ public sealed class StreamRxPipeline : IDisposable
         _leftBuf = new Complex[_sampleRate];
         _rightBuf = new Complex[_sampleRate];
         _power = new double[_sampleRate + 1];
-        _headerCodec = new StreamOfdmCodec(StreamModeId.Rate18k, _sampleRate);
+        _headerCodec = new StreamOfdmCodec(StreamModeId.Rate19k, _sampleRate);
     }
 
     /// <summary>メタアセンブラ。</summary>
@@ -375,17 +375,29 @@ public sealed class StreamRxPipeline : IDisposable
             // ヘッダーは数十サンプルずれても読めるが、データ部はずれに弱いのでプリアンブル終端へ合わせる
             var candidate = cursor;
             cursor = RefinePacketStart(power, candidate, length, speed);
-            if (!TryHeaderAt(left, right, cursor, speed, length, out var modeId))
+            if (!TryHeaderAt(left, right, cursor, speed, length, out var modeId, out var startShift))
             {
                 // 補正は候補より前へ動き得る。補正先から探し直すと同じ候補を見つけ続けて止まるので、候補位置で読み直し、だめなら候補の先から探す
                 cursor = candidate;
-                if (!TryHeaderAt(left, right, cursor, speed, length, out modeId))
+                if (!TryHeaderAt(left, right, cursor, speed, length, out modeId, out startShift))
                 {
                     _synced = false;
                     status = "sync lost";
                     CountSpeedFailure();
                     cursor = candidate + 1;
                     continue;
+                }
+            }
+
+            // 電力で決めた先頭はヘッダーの立ち上がりがなだらかなため数サンプル後ろへずれやすく、ずれた窓には直後のデータ部が混ざる。
+            // ヘッダーに CRC は無く、速度 ID が化けても範囲内なら通るので、ヘッダーを読めた位置で読み直した結果を採る
+            if (startShift != 0)
+            {
+                var aligned = Math.Max(0, cursor + startShift);
+                if (TryHeaderAt(left, right, aligned, speed, length, out var alignedModeId))
+                {
+                    cursor = aligned;
+                    modeId = alignedModeId;
                 }
             }
 
@@ -588,9 +600,31 @@ public sealed class StreamRxPipeline : IDisposable
     /// <param name="length">バッファのサンプル数。</param>
     /// <param name="modeId">成功時のストリーム速度 ID。</param>
     /// <returns>パイロットと速度 ID が妥当なら true。</returns>
-    private bool TryHeaderAt(Complex[] left, Complex[] right, int packetStart, double speed, int length, out StreamModeId modeId)
+    private bool TryHeaderAt(Complex[] left, Complex[] right, int packetStart, double speed, int length, out StreamModeId modeId) =>
+        TryHeaderAt(left, right, packetStart, speed, length, out modeId, out _);
+
+    /// <summary>
+    /// 速度補正した信号でヘッダーを復調し、ヘッダーを読めた位置から求めたパケット先頭のずれも返します。
+    /// </summary>
+    /// <param name="left">L PCM。</param>
+    /// <param name="right">R PCM。</param>
+    /// <param name="packetStart">パケット先頭（受信サンプル位置）。</param>
+    /// <param name="speed">受信サンプル数 / 送信サンプル数。</param>
+    /// <param name="length">バッファのサンプル数。</param>
+    /// <param name="modeId">成功時のストリーム速度 ID。</param>
+    /// <param name="startShift">成功時、実際のパケット先頭 − <paramref name="packetStart"/>（受信サンプル）。</param>
+    /// <returns>パイロットと速度 ID が妥当なら true。</returns>
+    private bool TryHeaderAt(
+        Complex[] left,
+        Complex[] right,
+        int packetStart,
+        double speed,
+        int length,
+        out StreamModeId modeId,
+        out int startShift)
     {
         modeId = default;
+        startShift = 0;
         var count = WarpPad + _headerCodec.HeaderSectionSamples + TailMargin;
         if (packetStart + RawSpan(count - WarpPad, speed) > length)
         {
@@ -598,7 +632,13 @@ public sealed class StreamRxPipeline : IDisposable
         }
 
         WarpInto(left, right, packetStart, speed, count, length);
-        return _headerCodec.TryDemodulateHeader(_warpL, _warpR, WarpPad, out modeId, count);
+        if (!_headerCodec.TryDemodulateHeader(_warpL, _warpR, WarpPad, out modeId, out var headerEnd, count))
+        {
+            return false;
+        }
+
+        startShift = (int)Math.Round((headerEnd - WarpPad - _headerCodec.HeaderSectionSamples) * speed);
+        return true;
     }
 
     /// <summary>
@@ -919,7 +959,11 @@ public sealed class StreamRxPipeline : IDisposable
     /// <summary>
     /// パケット先頭の候補から ±<see cref="RefineRadius"/> の範囲で、「ヘッダー区間電力 − プリアンブル区間電力」が最大になる位置を返します。
     /// </summary>
-    /// <remarks>ヘッダーは前後を無音のプリアンブルで挟まれているため、真の先頭でだけ最大になります。</remarks>
+    /// <remarks>
+    /// ヘッダーの手前は無音のプリアンブルなので、真の先頭の近くで最大になります。ただしヘッダーの立ち上がりはなだらかで、
+    /// 後ろ側はデータ部が続くため、真の先頭より数サンプル後ろ（5〜7 サンプル程度）を選ぶことがあります。
+    /// 正確な先頭は、ヘッダーを読めた位置で合わせ直します。
+    /// </remarks>
     /// <param name="power">L²+R² の累積和（長さ = サンプル数 + 1）。</param>
     /// <param name="start">パケット先頭の候補。</param>
     /// <param name="length">バッファのサンプル数。</param>

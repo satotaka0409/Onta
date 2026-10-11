@@ -951,7 +951,7 @@ public partial class StreamPanel : UserControl
     /// <summary>
     /// 選択中のストリーム速度ラジオから変調モード ID を読みます。
     /// </summary>
-    /// <returns>選択中のモード。未選択時は 18Kbps。</returns>
+    /// <returns>選択中のモード。未選択時は 19Kbps。</returns>
     private StreamModeId ReadModeId()
     {
         foreach (var child in FindRadioButtons(this, "StreamRate"))
@@ -962,7 +962,7 @@ public partial class StreamPanel : UserControl
             }
         }
 
-        return StreamModeId.Rate18k;
+        return StreamModeId.Rate19k;
     }
 
     /// <summary>

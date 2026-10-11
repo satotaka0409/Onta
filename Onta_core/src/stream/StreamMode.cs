@@ -7,31 +7,31 @@ namespace Onta.Stream;
 /// </summary>
 public enum StreamModeId : byte
 {
-    /// <summary>48SC / 8PSK / ステレオ（Opus 18.4 kbps）。</summary>
-    Rate18k = 0x01,
+    /// <summary>48SC / 8PSK / ステレオ（Opus 19.6 kbps）。</summary>
+    Rate19k = 0x01,
 
-    /// <summary>56SC / 8PSK / ステレオ（Opus 20.4 kbps）。</summary>
-    Rate20k = 0x02,
+    /// <summary>56SC / 8PSK / ステレオ（Opus 21.6 kbps）。</summary>
+    Rate21k = 0x02,
 
     /// <summary>64SC / 8PSK / ステレオ（Opus 23.2 kbps）。</summary>
     Rate23k = 0x03,
 
-    /// <summary>48SC / 16QAM / ステレオ（Opus 24.8 kbps）。</summary>
-    Rate24k = 0x04,
+    /// <summary>48SC / 16QAM / ステレオ（Opus 26.4 kbps）。</summary>
+    Rate26k = 0x04,
 
     /// <summary>56SC / 16QAM / ステレオ（Opus 28.4 kbps）。</summary>
     Rate28k = 0x05,
 
-    /// <summary>64SC / 16QAM / ステレオ（Opus 30.4 kbps）。</summary>
-    Rate30k = 0x06,
+    /// <summary>64SC / 16QAM / ステレオ（Opus 33.2 kbps）。</summary>
+    Rate33k = 0x06,
 
-    /// <summary>72SC / 16QAM / ステレオ（Opus 33.2 kbps）。</summary>
-    Rate33k = 0x07,
+    /// <summary>48SC / 64QAM / ステレオ（Opus 40.0 kbps）。</summary>
+    Rate40k = 0x07,
 
-    /// <summary>64SC / 64QAM / ステレオ（Opus 44.4 kbps）。</summary>
+    /// <summary>56SC / 64QAM / ステレオ（Opus 44.4 kbps）。</summary>
     Rate44k = 0x08,
 
-    /// <summary>72SC / 64QAM / ステレオ（Opus 50.4 kbps）。</summary>
+    /// <summary>64SC / 64QAM / ステレオ（Opus 50.4 kbps）。</summary>
     Rate50k = 0x09,
 }
 
@@ -73,15 +73,15 @@ public static class StreamMode
     /// </summary>
     private static readonly StreamModeInfo[] Table =
     {
-        new(StreamModeId.Rate18k, 48, ModulationScheme.Psk8, 18400, 18),
-        new(StreamModeId.Rate20k, 56, ModulationScheme.Psk8, 20400, 20),
+        new(StreamModeId.Rate19k, 48, ModulationScheme.Psk8, 19600, 19),
+        new(StreamModeId.Rate21k, 56, ModulationScheme.Psk8, 21600, 21),
         new(StreamModeId.Rate23k, 64, ModulationScheme.Psk8, 23200, 23),
-        new(StreamModeId.Rate24k, 48, ModulationScheme.Qam16, 24800, 24),
+        new(StreamModeId.Rate26k, 48, ModulationScheme.Qam16, 26400, 26),
         new(StreamModeId.Rate28k, 56, ModulationScheme.Qam16, 28400, 28),
-        new(StreamModeId.Rate30k, 64, ModulationScheme.Qam16, 30400, 30),
-        new(StreamModeId.Rate33k, 72, ModulationScheme.Qam16, 33200, 33),
-        new(StreamModeId.Rate44k, 64, ModulationScheme.Qam64, 44400, 44),
-        new(StreamModeId.Rate50k, 72, ModulationScheme.Qam64, 50400, 50),
+        new(StreamModeId.Rate33k, 64, ModulationScheme.Qam16, 33200, 33),
+        new(StreamModeId.Rate40k, 48, ModulationScheme.Qam64, 40000, 40),
+        new(StreamModeId.Rate44k, 56, ModulationScheme.Qam64, 44400, 44),
+        new(StreamModeId.Rate50k, 64, ModulationScheme.Qam64, 50400, 50),
     };
 
     /// <summary>

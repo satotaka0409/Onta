@@ -37,14 +37,14 @@
                     Style="{StaticResource GroupBoxCompact}">
             <UniformGrid Columns="3"
                          Margin="2">
-              <RadioButton x:Name="Rate18Radio"
+              <RadioButton x:Name="Rate19Radio"
                            GroupName="StreamRate" Checked="OnTxRateChanged"
-                           Content="18Kbps"
+                           Content="19Kbps"
                            Tag="1"
                            IsChecked="True"
                            Margin="0,0,8,4"/>
               <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
-                           Content="20Kbps"
+                           Content="21Kbps"
                            Tag="2"
                            Margin="0,0,8,4"/>
               <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
@@ -52,7 +52,7 @@
                            Tag="3"
                            Margin="0,0,8,4"/>
               <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
-                           Content="24Kbps"
+                           Content="26Kbps"
                            Tag="4"
                            Margin="0,0,8,4"/>
               <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
@@ -60,11 +60,11 @@
                            Tag="5"
                            Margin="0,0,8,4"/>
               <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
-                           Content="30Kbps"
+                           Content="33Kbps"
                            Tag="6"
                            Margin="0,0,8,4"/>
               <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
-                           Content="33Kbps"
+                           Content="40Kbps"
                            Tag="7"
                            Margin="0,0,8,4"/>
               <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"

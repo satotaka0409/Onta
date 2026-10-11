@@ -115,7 +115,7 @@ internal sealed record StreamUiSettings(
             }
 
             return new StreamUiSettings(
-                ModeId: Enum.IsDefined(modeId) ? modeId : StreamModeId.Rate18k,
+                ModeId: Enum.IsDefined(modeId) ? modeId : StreamModeId.Rate19k,
                 UseWavInput: useWav,
                 WavPath: wavPath,
                 InputDeviceNumber: inputDevice,

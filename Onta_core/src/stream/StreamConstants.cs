@@ -38,7 +38,7 @@ public static class StreamConstants
     /// <summary>曲情報ブロック最大数。</summary>
     public const int MetaMaxBlocks = 256;
 
-    /// <summary>ヘッダー／曲情報前の無変調プリアンブル（秒）。</summary>
+    /// <summary>ヘッダー前の無音プリアンブル（秒）。曲情報・データの前には置かない（ヘッダーの直後に続ける）。</summary>
     public const double PreambleSeconds = 0.010;
 
     /// <summary>プリアンブルのサンプル数。</summary>

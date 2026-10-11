@@ -6,7 +6,7 @@ namespace Onta.View.Stream;
 public sealed class StreamTxSettings
 {
     /// <summary>速度モード。</summary>
-    public Onta.Stream.StreamModeId ModeId { get; init; } = Onta.Stream.StreamModeId.Rate18k;
+    public Onta.Stream.StreamModeId ModeId { get; init; } = Onta.Stream.StreamModeId.Rate19k;
 
     /// <summary>true=ファイル入力（WAV/FLAC/MP3）、false=音声入力。</summary>
     public bool UseWavInput { get; init; } = true;

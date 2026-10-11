@@ -36,20 +36,21 @@ Choose the recording rate (the Opus audio bitrate) from nine levels. The rate al
 
 | Label  | Subcarriers / Modulation | Audio bitrate |
 | :----- | :----------------------- | :------------ |
-| 18Kbps | 48SC / 8PSK              | 18.4 kbps     |
-| 20Kbps | 56SC / 8PSK              | 20.4 kbps     |
+| 19Kbps | 48SC / 8PSK              | 19.6 kbps     |
+| 21Kbps | 56SC / 8PSK              | 21.6 kbps     |
 | 23Kbps | 64SC / 8PSK              | 23.2 kbps     |
-| 24Kbps | 48SC / 16QAM             | 24.8 kbps     |
+| 26Kbps | 48SC / 16QAM             | 26.4 kbps     |
 | 28Kbps | 56SC / 16QAM             | 28.4 kbps     |
-| 30Kbps | 64SC / 16QAM             | 30.4 kbps     |
-| 33Kbps | 72SC / 16QAM             | 33.2 kbps     |
-| 44Kbps | 64SC / 64QAM             | 44.4 kbps     |
-| 50Kbps | 72SC / 64QAM             | 50.4 kbps     |
+| 33Kbps | 64SC / 16QAM             | 33.2 kbps     |
+| 40Kbps | 48SC / 64QAM             | 40.0 kbps     |
+| 44Kbps | 56SC / 64QAM             | 44.4 kbps     |
+| 50Kbps | 64SC / 64QAM             | 50.4 kbps     |
 
 - A higher rate gives better sound quality but needs a tape and deck in better condition
   - 16QAM is more sensitive to noise and distortion than 8PSK
   - 64QAM is even more sensitive. Use it only with a deck and tape in very good condition
-  - 56SC, 64SC, and 72SC use high frequencies above 11 kHz. 72SC goes up to about 16.6 kHz; on a deck with weak treble, the I group (pink) breaks down first
+  - 56SC and 64SC use high frequencies above 11 kHz (up to about 14.8 kHz with 64SC). Groups G and H use a simpler modulation to stay reliable
+  - 72SC (up to about 16.6 kHz) is not used, because cassettes lose that range easily
 - Recording takes about as long as the song itself, even with file input
 - You do not need to choose a rate when receiving; the rate used for recording is detected automatically
 
@@ -136,7 +137,7 @@ The Receive panel captures the sound played by the cassette deck and receives th
 Title, artist, and cover art are grouped in the Track Info frame, with the wow/flutter meter to their left.
 
 - Rate
-  - The rate detected from the stream being received (for example, 18 kbps). Shows "-" before it is detected
+  - The rate detected from the stream being received (for example, 19 kbps). Shows "-" before it is detected
 - Title / Artist
   - The received track information. Each item appears once all of its data has arrived
 - Cover Art
@@ -205,10 +206,9 @@ Switch between them with the radio buttons.
 
 | Rate                             | Groups            |
 | :------------------------------- | :---------------- |
-| 18Kbps / 24Kbps (48SC)           | A B C D E F       |
-| 20Kbps / 28Kbps (56SC)           | A B C D E F G     |
-| 23Kbps / 30Kbps / 44Kbps (64SC)  | A B C D E F G H   |
-| 33Kbps / 50Kbps (72SC)           | A B C D E F G H I |
+| 19Kbps / 26Kbps / 40Kbps (48SC)  | A B C D E F       |
+| 21Kbps / 28Kbps / 44Kbps (56SC)  | A B C D E F G     |
+| 23Kbps / 33Kbps / 50Kbps (64SC)  | A B C D E F G H   |
 
 | Group | I-Q color |
 | :---: | :-------: |
@@ -222,7 +222,7 @@ Switch between them with the radio buttons.
 |   H   |    Red    |
 |   I   |   Pink    |
 
-- The high-frequency groups G, H, and I use a simpler modulation than the others for reliability, so the yellow, red, and pink points line up in different positions from the other groups
+- The high-frequency groups G and H use a simpler modulation than the others for reliability, so the yellow and red points line up in different positions from the other groups (the stream does not use 72SC, so pink group I never appears)
 
 ## 4.6 Comparison with the File Screen
 
@@ -232,7 +232,7 @@ Switch between them with the radio buttons.
 | Recorded data             | Any file                                      | Opus audio, plus track info and cover art              |
 | Playback from the middle  | No (matched block by block)                   | Yes                                                    |
 | Channel                   | Mono / Stereo                                 | Stereo only                                            |
-| Subcarriers / modulation  | 16 to 72 SC / BPSK to 64QAM, chosen separately | Decided by the rate (9 levels)                        |
+| Subcarriers / modulation  | 16 to 72 SC / BPSK to 64QAM, chosen separately | Decided by the rate (9 levels; 48 to 64 SC)           |
 | Send output               | WAV / Audio                                   | Audio only                                             |
 | Receive input             | WAV / Audio                                   | Audio only                                             |
 | History                   | Sends and receives are saved                  | Not saved                                              |

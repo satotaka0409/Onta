@@ -26,7 +26,7 @@ The first public release. With four screens (File, History, Stream, and Performa
 ### Stream
 
 - Compresses music with Opus and records it continuously on tape in stereo. Playback can start in the middle of a song
-- Nine rates from 18Kbps to 50Kbps. The receiver detects the recording rate automatically
+- Nine rates from 19Kbps to 50Kbps. The receiver detects the recording rate automatically
 - Input can be WAV / FLAC / MP3 or audio input. The title, artist, and cover art are recorded repeatedly and shown during playback
 - Estimates and corrects tape speed differences, and shows wow/flutter
 

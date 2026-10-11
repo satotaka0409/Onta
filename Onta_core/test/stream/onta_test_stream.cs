@@ -209,13 +209,13 @@ public sealed class OntaTestStream
     }
 
     [Theory]
-    [InlineData(StreamModeId.Rate18k)]
-    [InlineData(StreamModeId.Rate20k)]
+    [InlineData(StreamModeId.Rate19k)]
+    [InlineData(StreamModeId.Rate21k)]
     [InlineData(StreamModeId.Rate23k)]
-    [InlineData(StreamModeId.Rate24k)]
+    [InlineData(StreamModeId.Rate26k)]
     [InlineData(StreamModeId.Rate28k)]
-    [InlineData(StreamModeId.Rate30k)]
     [InlineData(StreamModeId.Rate33k)]
+    [InlineData(StreamModeId.Rate40k)]
     [InlineData(StreamModeId.Rate44k)]
     [InlineData(StreamModeId.Rate50k)]
     public void Codec_EachMode_SinglePacketRoundTrips(StreamModeId modeId)
@@ -286,6 +286,13 @@ public sealed class OntaTestStream
             Assert.Equal(bitrate, mode.OpusBitrateBps);
             Assert.Equal(bitrate / 1000, mode.DisplayKbps);
         }
+
+        for (var i = 1; i < StreamMode.All.Count; i++)
+        {
+            Assert.True(
+                StreamMode.All[i].DisplayKbps > StreamMode.All[i - 1].DisplayKbps,
+                $"{StreamMode.All[i].Id} の速度が {StreamMode.All[i - 1].Id} を上回っていない");
+        }
     }
 
     /// <summary>
@@ -296,7 +303,7 @@ public sealed class OntaTestStream
     {
         var packet = new StreamPacket
         {
-            ModeId = StreamModeId.Rate18k,
+            ModeId = StreamModeId.Rate19k,
             StreamId = 0x0102,
             MetaKind = StreamMetaKind.Title,
             MetaTotalBlocks = 1,
@@ -304,7 +311,7 @@ public sealed class OntaTestStream
             MetaData = new byte[StreamConstants.MetaBlockDataBytes],
             Payload = new byte[StreamConstants.PayloadBytes],
         };
-        var codec = new StreamOfdmCodec(StreamModeId.Rate18k, StreamConstants.DefaultSampleRate);
+        var codec = new StreamOfdmCodec(StreamModeId.Rate19k, StreamConstants.DefaultSampleRate);
         var (left, right) = codec.ModulatePacket(packet);
         var half = left.Length / 2;
 
@@ -317,13 +324,13 @@ public sealed class OntaTestStream
     }
 
     [Theory]
-    [InlineData(StreamModeId.Rate18k)]
-    [InlineData(StreamModeId.Rate20k)]
+    [InlineData(StreamModeId.Rate19k)]
+    [InlineData(StreamModeId.Rate21k)]
     [InlineData(StreamModeId.Rate23k)]
-    [InlineData(StreamModeId.Rate24k)]
+    [InlineData(StreamModeId.Rate26k)]
     [InlineData(StreamModeId.Rate28k)]
-    [InlineData(StreamModeId.Rate30k)]
     [InlineData(StreamModeId.Rate33k)]
+    [InlineData(StreamModeId.Rate40k)]
     [InlineData(StreamModeId.Rate44k)]
     [InlineData(StreamModeId.Rate50k)]
     public void Loopback_WavEachMode_DecodesEveryFrameAndMeta(StreamModeId modeId)
@@ -356,9 +363,9 @@ public sealed class OntaTestStream
     /// 送信の途中で速度を切り替えても、切替前後のパケットをすべて受信し、音声フレームを欠かさず復号できること。
     /// </summary>
     [Theory]
-    [InlineData(StreamModeId.Rate18k, StreamModeId.Rate30k)]
-    [InlineData(StreamModeId.Rate30k, StreamModeId.Rate20k)]
-    [InlineData(StreamModeId.Rate30k, StreamModeId.Rate18k)]
+    [InlineData(StreamModeId.Rate19k, StreamModeId.Rate33k)]
+    [InlineData(StreamModeId.Rate33k, StreamModeId.Rate21k)]
+    [InlineData(StreamModeId.Rate33k, StreamModeId.Rate19k)]
     public void Loopback_ModeChangedMidStream_DecodesEveryFrame(StreamModeId firstMode, StreamModeId secondMode)
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 8);
@@ -397,7 +404,7 @@ public sealed class OntaTestStream
         var cover = StaThread.Run(() => StreamCoverImage.EncodeFile(ResolveInput(CoverFileName), StreamCoverFormat.Gray48, out _));
         var (left, right) = ReadPcm(ResolveInput(Mp3FileName), maxSeconds: 0);
 
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover);
         var rx = Receive(tx.Left, tx.Right);
 
         // タイトル → アーティスト → ジャケ写 × CoverRepeat の順に 1 パケット 1 ブロックずつ回る
@@ -423,7 +430,7 @@ public sealed class OntaTestStream
     public void Loopback_WithWhiteNoise_StillDecodesEveryFrame()
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 5);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
 
         // 送出信号 RMS に対して SNR 30 dB のホワイトノイズ
         var noiseSigma = Rms(tx.Left) * Math.Pow(10.0, -30.0 / 20.0);
@@ -435,28 +442,32 @@ public sealed class OntaTestStream
 
         Assert.Equal(0, rx.PacketErrors);
         Assert.Equal(tx.PacketCount, rx.Packets);
-        Assert.Equal(StreamModeId.Rate18k, rx.ModeId);
+        Assert.Equal(StreamModeId.Rate19k, rx.ModeId);
         Assert.Equal(ExpectedDecodedSamples(left.Length), rx.Left.Length);
         Assert.Equal(Title, rx.Title);
     }
 
     /// <summary>
-    /// テープのドロップアウト（30 ms・−20 dB のレベル低下）がパケットに掛かっても、インターリーブで誤りが散って 16QAM でも受信できること。
+    /// テープのドロップアウト（30 ms・−20 dB のレベル低下）がデータ部の後半に掛かっても、インターリーブで誤りが散って 16QAM でも受信できること。
     /// </summary>
+    /// <remarks>5 パケットごとに、データ部の先頭から <c>DropoutBodyOffset</c> 後（データ部の約 78〜91%）へ掛ける。</remarks>
     [Fact]
     public void Loopback_WithDropouts_16Qam_StillDecodesEveryPacket()
     {
         const int DropoutSamples = 1323;
-        const int DropoutInterval = 57330;
+        const int DropoutBodyOffset = 7380;
+        const int DropoutEveryPackets = 5;
         const double DropoutGain = 0.1;
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 12);
-        var tx = Transmit(StreamModeId.Rate30k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate33k, left, right, Title, Artist, cover: null);
+        var bodyOffset = new StreamOfdmCodec(StreamModeId.Rate33k, StreamConstants.DefaultSampleRate).BodyOffset;
 
         var rxLeft = (Complex[])tx.Left.Clone();
         var rxRight = (Complex[])tx.Right.Clone();
         var dropouts = 0;
-        for (var start = 20000; start < rxLeft.Length; start += DropoutInterval)
+        for (var k = 1; k < tx.PacketStarts.Length; k += DropoutEveryPackets)
         {
+            var start = tx.PacketStarts[k] + bodyOffset + DropoutBodyOffset;
             dropouts++;
             for (var i = start; i < Math.Min(rxLeft.Length, start + DropoutSamples); i++)
             {
@@ -479,8 +490,8 @@ public sealed class OntaTestStream
     /// 受信グラフ用の報告（I-Q・ビタビ中間訂正率）がパケットごとに届き、ノイズで訂正率が上がること。
     /// </summary>
     [Theory]
-    [InlineData(StreamModeId.Rate18k)]
-    [InlineData(StreamModeId.Rate30k)]
+    [InlineData(StreamModeId.Rate19k)]
+    [InlineData(StreamModeId.Rate33k)]
     public void Pipeline_PacketReports_CarryIqAndCorrectionRate(StreamModeId modeId)
     {
         // 雑音は全帯域に広がるので、キャリアあたりの SNR はこれより高い
@@ -542,7 +553,7 @@ public sealed class OntaTestStream
     public void Receive_StartingMidStream_RecoversAudioAndMeta()
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 10);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
 
         // パケット境界と無関係な位置（約 3.3 秒後）から再生を始める
         var offset = (int)(StreamConstants.DefaultSampleRate * 3.3) + 123;
@@ -555,7 +566,7 @@ public sealed class OntaTestStream
 
         Assert.Equal(0, rx.PacketErrors);
         Assert.Equal(expectedPackets, rx.Packets);
-        Assert.Equal(StreamModeId.Rate18k, rx.ModeId);
+        Assert.Equal(StreamModeId.Rate19k, rx.ModeId);
         Assert.Equal(Title, rx.Title);
         Assert.True(rx.Left.Length > DecodedFrameSamples * 100, $"復号できた音声が短すぎます: {rx.Left.Length}");
     }
@@ -564,12 +575,12 @@ public sealed class OntaTestStream
     /// テープ速度のずれ・ワウ・小数サンプルの遅れがあっても、速度を推定して受信できること。
     /// </summary>
     [Theory]
-    [InlineData(StreamModeId.Rate18k, 0.01, 0.0, 0.5)]
-    [InlineData(StreamModeId.Rate18k, -0.01, 0.002, 0.3)]
-    [InlineData(StreamModeId.Rate30k, 0.005, 0.001, 0.5)]
-    [InlineData(StreamModeId.Rate30k, -0.003, 0.001, 0.25)]
-    [InlineData(StreamModeId.Rate18k, -0.035, 0.0, 0.4)]
-    [InlineData(StreamModeId.Rate30k, 0.038, 0.0, 0.5)]
+    [InlineData(StreamModeId.Rate19k, 0.01, 0.0, 0.5)]
+    [InlineData(StreamModeId.Rate19k, -0.01, 0.002, 0.3)]
+    [InlineData(StreamModeId.Rate33k, 0.005, 0.001, 0.5)]
+    [InlineData(StreamModeId.Rate33k, -0.003, 0.001, 0.25)]
+    [InlineData(StreamModeId.Rate19k, -0.035, 0.0, 0.4)]
+    [InlineData(StreamModeId.Rate33k, 0.038, 0.0, 0.5)]
     public void Receive_WithTapeSpeedErrorAndWow_TracksSpeed(StreamModeId modeId, double speedError, double wowDepth, double delay)
     {
         const double WowHz = 3.0;
@@ -621,9 +632,9 @@ public sealed class OntaTestStream
     /// 受信で測ったワウフラッター（L/R）が、重ねたワウの振幅に合い、テープ速度のずれだけならほぼ 0 になること。
     /// </summary>
     [Theory]
-    [InlineData(StreamModeId.Rate18k, 0.01, 0.003)]
-    [InlineData(StreamModeId.Rate30k, -0.005, 0.002)]
-    [InlineData(StreamModeId.Rate18k, 0.01, 0.0)]
+    [InlineData(StreamModeId.Rate19k, 0.01, 0.003)]
+    [InlineData(StreamModeId.Rate33k, -0.005, 0.002)]
+    [InlineData(StreamModeId.Rate19k, 0.01, 0.0)]
     public void Receive_WowSamples_MatchInjectedWow(StreamModeId modeId, double speedError, double wowDepth)
     {
         const double WowHz = 1.0;
@@ -702,7 +713,7 @@ public sealed class OntaTestStream
     public void PumpPackets_ReportsDemodulationLag()
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 6);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
 
         var chunked = new List<StreamRxAudioPacket>();
         using (var pipeline = new StreamRxPipeline(StreamConstants.DefaultSampleRate))
@@ -734,9 +745,9 @@ public sealed class OntaTestStream
     /// ヘッダー 3 バイト目の Bit 7（ストリーム EOF）が、速度 ID（下位 4 bit）を壊さずに往復すること。
     /// </summary>
     [Theory]
-    [InlineData(StreamModeId.Rate18k, false)]
-    [InlineData(StreamModeId.Rate18k, true)]
-    [InlineData(StreamModeId.Rate30k, true)]
+    [InlineData(StreamModeId.Rate19k, false)]
+    [InlineData(StreamModeId.Rate19k, true)]
+    [InlineData(StreamModeId.Rate33k, true)]
     public void Packet_EndOfStreamFlag_RoundTrips(StreamModeId modeId, bool endOfStream)
     {
         var wire = new StreamPacket { ModeId = modeId, StreamId = TestStreamId, EndOfStream = endOfStream }.Pack();
@@ -754,7 +765,7 @@ public sealed class OntaTestStream
     public void Pipeline_EndOfStream_OnlyLastPacket()
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 4);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
 
         using var pipeline = new StreamRxPipeline(StreamConstants.DefaultSampleRate);
         var accepted = new List<StreamRxAudioPacket>();
@@ -788,7 +799,7 @@ public sealed class OntaTestStream
     public void PumpPackets_DiscardWhileSearching_ResumesFromLaterInput()
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 6);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
         var resumeAt = tx.Left.Length / 2;
 
         using var pipeline = new StreamRxPipeline(StreamConstants.DefaultSampleRate);
@@ -835,7 +846,7 @@ public sealed class OntaTestStream
         const int CaptureChunkFrames = 2205;
         const int BurstSamples = 24;
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 12);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
 
         // ヘッダー直前に雑音を置くと、電力による先頭補正はヘッダーが読めない手前の位置を選ぶ
         var rxLeft = (Complex[])tx.Left.Clone();
@@ -885,7 +896,7 @@ public sealed class OntaTestStream
     public void Receive_DecodedAt48k_KeepsOpusFrameLength()
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 3);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
 
         var rx44 = Receive(tx.Left, tx.Right);
         var rx48 = Receive(tx.Left, tx.Right, Onta.Stream.Opus.OpusEncoder.OpusSampleRate);
@@ -906,7 +917,7 @@ public sealed class OntaTestStream
     public void Receive_LostPackets_AreConcealedWithPlc()
     {
         var (left, right) = ReadPcm(ResolveInput(WavFileName), maxSeconds: 12);
-        var tx = Transmit(StreamModeId.Rate18k, left, right, Title, Artist, cover: null);
+        var tx = Transmit(StreamModeId.Rate19k, left, right, Title, Artist, cover: null);
         var rxLeft = (Complex[])tx.Left.Clone();
         var rxRight = (Complex[])tx.Right.Clone();
         var lost = new[] { 3, 10, 11 };
@@ -1085,7 +1096,7 @@ public sealed class OntaTestStream
             right[i] = 0.3 * Math.Sin(2 * Math.PI * 1500.0 * i / Rate);
         }
 
-        using var encoder = new Onta.Stream.Opus.OpusEncoder(StreamMode.Resolve(StreamModeId.Rate18k).OpusBitrateBps, Rate);
+        using var encoder = new Onta.Stream.Opus.OpusEncoder(StreamMode.Resolve(StreamModeId.Rate19k).OpusBitrateBps, Rate);
         var packets = new List<byte[]>();
         encoder.EncodePcm(left, right, packets);
         Assert.True(packets.Count >= count);

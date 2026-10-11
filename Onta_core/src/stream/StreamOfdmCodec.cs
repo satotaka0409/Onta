@@ -89,7 +89,7 @@ public sealed class StreamOfdmCodec
             _bodyCodedBits,
             (DataBitInterleaveSymbolStride * _dataOfdm.BitsPerOfdmSymbol) + DataBitInterleaveBitStride);
         _headerSectionSamples = _preambleSamples + SectionSamples(_headerOfdm, _headerCodedBits);
-        _packetSamples = _headerSectionSamples + _preambleSamples + SectionSamples(_dataOfdm, _bodyCodedBits);
+        _packetSamples = _headerSectionSamples + SectionSamples(_dataOfdm, _bodyCodedBits);
     }
 
     /// <summary>現在のモード情報。</summary>
@@ -106,8 +106,8 @@ public sealed class StreamOfdmCodec
     /// <summary>データ部 1 OFDM シンボルのサンプル数（CP 込み）。</summary>
     public int DataSymbolSamples => _dataOfdm.SamplesPerOfdmSymbol;
 
-    /// <summary>パケット先頭からデータ部先頭までのサンプル数。</summary>
-    public int BodyOffset => _headerSectionSamples + _preambleSamples;
+    /// <summary>パケット先頭からデータ部先頭までのサンプル数（データ部はヘッダーの直後から始まる）。</summary>
+    public int BodyOffset => _headerSectionSamples;
 
     /// <summary>データ部の OFDM シンボル数。</summary>
     public int DataSymbolCount => (_packetSamples - BodyOffset) / _dataOfdm.SamplesPerOfdmSymbol;
@@ -220,7 +220,7 @@ public sealed class StreamOfdmCodec
     /// <summary>パケット先頭からヘッダー末尾までのサンプル数（プリアンブル＋ヘッダー）。全モード共通。</summary>
     public int HeaderSectionSamples => _headerSectionSamples;
 
-    /// <summary>1 パケットのサンプル数（プリアンブル＋ヘッダー＋プリアンブル＋曲情報／データ）。</summary>
+    /// <summary>1 パケットのサンプル数（プリアンブル＋ヘッダー＋曲情報／データ）。</summary>
     public int PacketSamples => _packetSamples;
 
     /// <summary>ヘッダー用 OFDM。</summary>
@@ -252,7 +252,7 @@ public sealed class StreamOfdmCodec
     }
 
     /// <summary>
-    /// パケット 1 個をステレオ PCM へ変調します（HDR 前・META 前に 10ms 無変調）。
+    /// パケット 1 個をステレオ PCM へ変調します（ヘッダー前に 10ms の無音プリアンブル。データ部はヘッダーの直後に続ける）。
     /// </summary>
     /// <param name="packet">論理パケット。</param>
     /// <param name="absoluteSampleOffset">絶対サンプル位置。</param>
@@ -274,18 +274,18 @@ public sealed class StreamOfdmCodec
             body,
             _dataOfdm,
             _mode.BodyPuncture,
-            offsetAfterHeader + _preambleSamples,
+            offsetAfterHeader,
             _bodyInterleaveMap);
 
         var preamble = _preambleSamples;
-        var total = preamble + hL.Length + preamble + bL.Length;
+        var total = preamble + hL.Length + bL.Length;
         var left = new Complex[total];
         var right = new Complex[total];
         // preamble = zeros (already)
         var w = preamble;
         Array.Copy(hL, 0, left, w, hL.Length);
         Array.Copy(hR, 0, right, w, hR.Length);
-        w += hL.Length + preamble;
+        w += hL.Length;
         Array.Copy(bL, 0, left, w, bL.Length);
         Array.Copy(bR, 0, right, w, bR.Length);
         NormalizePeak(left, right, StreamConstants.OutputPeak);
@@ -406,7 +406,6 @@ public sealed class StreamOfdmCodec
             return false;
         }
 
-        position += _preambleSamples;
         if (!TryDemodulateSection(
                 left,
                 right,
@@ -453,9 +452,33 @@ public sealed class StreamOfdmCodec
         Complex[] right,
         int packetStart,
         out StreamModeId modeId,
+        int sampleCount = -1) =>
+        TryDemodulateHeader(left, right, packetStart, out modeId, out _, sampleCount);
+
+    /// <summary>
+    /// パケット先頭からヘッダーだけを復調し、パイロットと速度 ID を検証して、ヘッダーを読めた位置の終わりも返します。
+    /// </summary>
+    /// <remarks>
+    /// ヘッダーはシンボル先頭を探して読むので、<paramref name="headerEnd"/> − <see cref="HeaderSectionSamples"/> が実際のパケット先頭になる。
+    /// データ部はヘッダーの直後に続くため、パケット先頭がずれているとデータ部のパイロット計測も同じだけずれる。
+    /// </remarks>
+    /// <param name="left">L PCM。</param>
+    /// <param name="right">R PCM。</param>
+    /// <param name="packetStart">パケット先頭のサンプル位置。</param>
+    /// <param name="modeId">成功時のストリーム速度 ID。</param>
+    /// <param name="headerEnd">成功時のヘッダー末尾（＝データ部先頭）のサンプル位置。</param>
+    /// <param name="sampleCount">有効サンプル数。負なら配列長を使います。</param>
+    /// <returns>パイロット 3 バイトと速度 ID が妥当なら true。</returns>
+    public bool TryDemodulateHeader(
+        Complex[] left,
+        Complex[] right,
+        int packetStart,
+        out StreamModeId modeId,
+        out int headerEnd,
         int sampleCount = -1)
     {
         modeId = default;
+        headerEnd = 0;
         var length = SampleLength(left, right, sampleCount);
         if (length < 0 || packetStart < 0 || packetStart + _headerSectionSamples > length)
         {
@@ -495,6 +518,7 @@ public sealed class StreamOfdmCodec
         }
 
         modeId = mode.Value.Id;
+        headerEnd = position;
         return true;
     }
 

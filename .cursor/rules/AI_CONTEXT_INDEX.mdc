@@ -18,7 +18,7 @@ alwaysApply: true
   - 要点: SC 16/24/32/40/48/56/64/72、Δf=223.9Hz、SC-24族起点550Hz / SC-16族起点650Hz、GROUP G/H/I（k=49..72）は変調1段下げ、FFT=256固定。変調 BPSK〜64QAM（**256QAM は性能測定のみ**）
 - 画面仕様
   - `.cursor/rules/画面仕様.mdc`（実装: WPF + LiveCharts2、`Onta_core/src/view/`）
-  - 送信ラジオ（ファイル・性能測定）は 16–72 SC、I-Q 点色は A–I（青/緑/白/オレンジ/茶/紫/黄/赤/ピンク）。ストリームは速度 ID 01〜09（48〜72 SC / 8PSK・16QAM・64QAM、64QAM は R=3/4）
+  - 送信ラジオ（ファイル・性能測定）は 16–72 SC、I-Q 点色は A–I（青/緑/白/オレンジ/茶/紫/黄/赤/ピンク）。ストリームは速度 ID 01〜09（48〜64 SC / 8PSK・16QAM・64QAM、64QAM は R=3/4。Opus 19〜50 kbps。パケットはプリアンブル＋ヘッダー＋データ部で、データ部の手前に無音は無い）
   - 性能測定: UI `Onta_core/src/view/performance/`、処理 `Onta_core/src/performance/`（無変調/変調はタブ切替。変調ラジオは BPSK〜256QAM。受信パネルにも「変調」チェック＋送信と同じ SC／変調ラジオがあり、その選択で復調。L/R は FFT⇔オシロ⇔**リサージュ（アジマス・L→X/R→Y）**をタブ切替・I-Q はタブ外、オシロは AUTO 起立＋L/R 別レンジスライダー）
 - 履歴仕様
   - `.cursor/rules/履歴情報.mdc`（実装: `Onta_core/src/history/`）
