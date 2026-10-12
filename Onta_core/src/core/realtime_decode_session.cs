@@ -170,6 +170,7 @@ public sealed class RealtimeDecodeSession : IDisposable
     public void AppendSamples(ReadOnlySpan<Complex> left, ReadOnlySpan<Complex> right)
     {
         ThrowIfDisposed();
+        _progressive.AdoptStatusWriter();
         if (left.Length == 0)
         {
             return;
@@ -363,6 +364,7 @@ public sealed class RealtimeDecodeSession : IDisposable
         {
             try
             {
+                _progressive.AdoptStatusWriter();
                 Complex[]? left = null;
                 Complex[]? right = null;
                 var shouldTry = false;

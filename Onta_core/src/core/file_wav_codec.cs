@@ -266,6 +266,31 @@ public sealed class ProgressiveDecodeState
     /// </summary>
     internal double StandaloneMeasuredSpeedStep;
 
+    /// <summary>
+    /// この状態が共有ボードへ書いてよい世代です。0 は世代ガードなし（ボードを共有しない復号）。
+    /// </summary>
+    internal int StatusWriterToken;
+
+    /// <summary>
+    /// このスレッドの共有ボードへの書き込みを、この状態の世代に合わせます。
+    /// </summary>
+    internal void AdoptStatusWriter()
+    {
+        if (StatusWriterToken != 0)
+        {
+            StatusBoard.AdoptWriter(StatusWriterToken);
+        }
+    }
+
+    /// <summary>
+    /// 画面への FH 通知を外します。次の受信を始めたあと、前の復号が FH を確定しても画面を更新しないためです。
+    /// </summary>
+    internal void ReleaseReceiveNotifications()
+    {
+        FileHeaderReady = null;
+        ResolveKnownFile = null;
+    }
+
     internal DateTime? SourceCreatedAtUtc;
 
     internal DateTime? SourceUpdatedAtUtc;
@@ -955,6 +980,7 @@ public sealed partial class FileWavCodec
     {
         ArgumentNullException.ThrowIfNull(state);
         tuning ??= DecodeRuntimeTuning.Default;
+        state.AdoptStatusWriter();
         state.LastError = null;
 
         if (state.Completed && state.CompletedFile is not null)

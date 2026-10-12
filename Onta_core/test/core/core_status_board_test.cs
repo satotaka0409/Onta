@@ -55,4 +55,42 @@ public sealed class CoreStatusBoardTests
         var again = board.Read();
         Assert.Equal(2, again.IqGraph.Points.Count);
     }
+
+    /// <summary>
+    /// 次の受信を始めたあと、前の受信スレッドの FH 更新は共有ボードへ残らないこと。
+    /// </summary>
+    [Fact]
+    public async Task StartRun_IgnoresWritesFromThePreviousGeneration()
+    {
+        var board = new CoreExecutionStatusBoard();
+        board.StartRun("first.wav");
+        var firstToken = board.WriterToken;
+        board.SetFileInfo("first.wav", "10 bytes", "1");
+
+        // 次の受信開始は別スレッド（画面）から世代を進める
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var next = Task.Run(async () =>
+        {
+            board.StartRun("second.wav");
+            started.SetResult();
+            await release.Task;
+        });
+
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        board.AdoptWriter(firstToken);
+        board.SetFileInfo("stale-fh.wav", "99 bytes", "9");
+        board.SetProgress(new CoreProgressInfo(CoreFrameKind.Fh, -1, 0, 0, 9, 5.0));
+        board.Complete(faulted: false);
+
+        var status = board.Read();
+        Assert.True(status.IsRunning);
+        Assert.False(status.IsCompleted);
+        Assert.Equal("second.wav", status.FileName);
+        Assert.Equal("-", status.FileSizeText);
+        Assert.Equal(0, status.Progress.TotalBlockCount);
+
+        release.SetResult();
+        await next.WaitAsync(TimeSpan.FromSeconds(5));
+    }
 }

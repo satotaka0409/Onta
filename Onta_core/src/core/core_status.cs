@@ -239,6 +239,18 @@ public sealed class CoreExecutionStatusBoard
     private CoreExecutionStatus _status = CoreExecutionStatus.Idle;
 
     /// <summary>
+    /// 受信の実行世代です。<see cref="StartRun"/> のたびに増えます。0 の間は書き込みを世代で区別しません。
+    /// </summary>
+    private int _writerToken;
+
+    /// <summary>true のとき、採用した世代と違うスレッドからの書き込みは捨てます。</summary>
+    private bool _guardWriters;
+
+    /// <summary>このスレッドが書き込んでよい世代。<see cref="AdoptWriter"/> で合わせます。</summary>
+    [ThreadStatic]
+    private static int t_writerToken;
+
+    /// <summary>
     /// 現在の対象ファイル名を返します。
     /// </summary>
     public string FileName
@@ -269,6 +281,52 @@ public sealed class CoreExecutionStatusBoard
     }
 
     /// <summary>
+    /// 受信の新しい実行を始め、書き込み世代を進めます。
+    /// </summary>
+    /// <remarks>
+    /// 前の受信の復号は停止に数秒かかることがあり、その間も共有ボードへ進捗や FH を書きます。
+    /// 世代を進めると、その書き込みは捨てられ、次のファイルの FH が上書きされません。
+    /// </remarks>
+    /// <param name="fileName">対象ファイル名。</param>
+    /// <param name="fileSizeText">表示用ファイルサイズ文字列。</param>
+    /// <param name="blockCountText">表示用ブロック数文字列。</param>
+    public void StartRun(string fileName, string fileSizeText = "-", string blockCountText = "-")
+    {
+        lock (_sync)
+        {
+            _guardWriters = true;
+            _writerToken++;
+            t_writerToken = _writerToken;
+        }
+
+        BeginRun(fileName, fileSizeText, blockCountText);
+    }
+
+    /// <summary>このボードの現在の書き込み世代です。</summary>
+    internal int WriterToken
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _writerToken;
+            }
+        }
+    }
+
+    /// <summary>
+    /// このスレッドの書き込みを、指定した世代に合わせます。
+    /// </summary>
+    /// <param name="token">受信開始時に控えた <see cref="WriterToken"/>。</param>
+    internal void AdoptWriter(int token) => t_writerToken = token;
+
+    /// <summary>
+    /// 呼び出しスレッドが現在の世代へ書いてよいかを返します（ロック保持中に呼びます）。
+    /// </summary>
+    /// <returns>ガードなし、または世代が一致すれば true。</returns>
+    private bool CanWriteUnlocked() => !_guardWriters || t_writerToken == _writerToken;
+
+    /// <summary>
     /// 実行状態を初期化します。
     /// </summary>
     /// <param name="fileName">初期表示するファイル名。null のとき「(未受信)」。</param>
@@ -276,6 +334,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _iqCount = 0;
             _iqWrite = 0;
             _iqModulationScheme = ModulationScheme.Bpsk;
@@ -300,6 +363,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _iqCount = 0;
             _iqWrite = 0;
             _iqModulationScheme = ModulationScheme.Bpsk;
@@ -343,6 +411,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _status = _status with { IsAnalyzing = analyzing };
         }
     }
@@ -357,6 +430,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _status = _status with
             {
                 FileName = fileName,
@@ -374,6 +452,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _status = _status with { Progress = progress };
         }
     }
@@ -393,6 +476,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             var info = new CoreErrorRateInfo(
                 Math.Clamp(percent, 0.0, 100.0),
                 frameKind,
@@ -420,6 +508,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _status = _status with
             {
                 ErrorRate = _status.ErrorRate with { FrameKind = frameKind }
@@ -436,6 +529,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _status = _status with
             {
                 WowLeftPercent = leftPercent,
@@ -466,6 +564,11 @@ public sealed class CoreExecutionStatusBoard
             sr, amount, wowPhase, flutterPhase, sampleIndex);
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _status = _status with
             {
                 WowLeftPercent = pct,
@@ -499,6 +602,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _iqRing[_iqWrite] = new CoreIqSample(i, q, group);
             _iqWrite = (_iqWrite + 1) % _iqRing.Length;
             if (_iqCount < _iqRing.Length)
@@ -517,6 +625,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             var ring = _iqRing;
             var capacity = ring.Length;
             var total = equalizedSymbols.Length;
@@ -549,6 +662,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _iqCount = 0;
             _iqWrite = 0;
             _iqActiveSubcarrierCount = Math.Max(0, activeSubcarriers);
@@ -565,6 +683,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _iqLeftPointCount = Math.Max(0, leftPointCount);
         }
     }
@@ -578,6 +701,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             EnsureIqCapacityUnlocked(Math.Max(equalizedSymbols.Length, DefaultIqCapacity));
             _iqCount = 0;
             _iqWrite = 0;
@@ -628,6 +756,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             WriteFftChannelUnlocked(freqBins, isRightChannel, sampleRate);
         }
     }
@@ -712,6 +845,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _fftIsStereo = isStereo;
             if (!isStereo)
             {
@@ -733,6 +871,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _fftIsStereo = true;
             WriteFftChannelUnlocked(leftFreqBins, isRightChannel: false, sampleRate);
             WriteFftChannelUnlocked(rightFreqBins, isRightChannel: true, sampleRate);
@@ -748,6 +891,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             var progress = _status.Progress;
             if (!faulted)
             {
@@ -774,6 +922,11 @@ public sealed class CoreExecutionStatusBoard
     {
         lock (_sync)
         {
+            if (!CanWriteUnlocked())
+            {
+                return;
+            }
+
             _status = _status with { LastError = lastError };
         }
     }

@@ -101,6 +101,7 @@ internal sealed class InputCoreWorker : IDisposable
                 return false;
             }
 
+            _state?.ReleaseReceiveNotifications();
             StopLiveLocked();
 
             var label = Path.GetFileName(wavPath);
@@ -160,6 +161,7 @@ internal sealed class InputCoreWorker : IDisposable
                 return false;
             }
 
+            _state?.ReleaseReceiveNotifications();
             StopLiveLocked();
 
             var codec = new FileWavCodec(profile);
@@ -172,7 +174,8 @@ internal sealed class InputCoreWorker : IDisposable
                 minAttemptSeconds: 2,
                 sharedStatus: _sharedStatus);
             var state = session.ProgressiveState;
-            state.StatusBoard.BeginRun(CoreViewText.AudioInputSourceSimple);
+            state.StatusBoard.StartRun(CoreViewText.AudioInputSourceSimple);
+            state.StatusWriterToken = state.StatusBoard.WriterToken;
             state.StatusBoard.SetProgress(new CoreProgressInfo(
                 CurrentFrame: CoreFrameKind.Fh,
                 CurrentBlockIndex: -1,
@@ -186,6 +189,8 @@ internal sealed class InputCoreWorker : IDisposable
             };
             state.ResolveKnownFile = ResolveKnownReceiveFile;
 
+            _completionPending = false;
+            var runGeneration = ++_runGeneration;
             var capture = new RealtimePcmCapture();
             capture.SamplesAvailable += (left, right) =>
             {
@@ -195,10 +200,10 @@ internal sealed class InputCoreWorker : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    FailLive(ex.Message, outDir);
+                    FailLive(ex.Message, outDir, runGeneration);
                 }
             };
-            capture.CaptureFailed += message => FailLive(message, outDir);
+            capture.CaptureFailed += message => FailLive(message, outDir, runGeneration);
 
             _state = state;
             _liveSession = session;
@@ -207,8 +212,6 @@ internal sealed class InputCoreWorker : IDisposable
             _decodedBytes = null;
             _lastDecodedPath = null;
             _lastError = null;
-            _completionPending = false;
-            var runGeneration = ++_runGeneration;
 
             session.Start();
             try
@@ -251,6 +254,7 @@ internal sealed class InputCoreWorker : IDisposable
             }
 
             _runGeneration++;
+            _state?.ReleaseReceiveNotifications();
             StopLiveLocked();
             _liveMode = false;
             _worker = null;
@@ -261,6 +265,7 @@ internal sealed class InputCoreWorker : IDisposable
                 _decodedBytes = null;
                 _lastDecodedPath = null;
                 _completionPending = true;
+                _state?.AdoptStatusWriter();
                 _state?.StatusBoard.Complete(faulted: true, _lastError);
             }
 
@@ -537,7 +542,8 @@ internal sealed class InputCoreWorker : IDisposable
     private ProgressiveDecodeState CreateState(string runLabel)
     {
         var state = new ProgressiveDecodeState(_sharedStatus);
-        state.StatusBoard.BeginRun(runLabel);
+        state.StatusBoard.StartRun(runLabel);
+        state.StatusWriterToken = state.StatusBoard.WriterToken;
         state.StatusBoard.SetProgress(new CoreProgressInfo(
             CurrentFrame: CoreFrameKind.Fh,
             CurrentBlockIndex: -1,
@@ -727,6 +733,7 @@ internal sealed class InputCoreWorker : IDisposable
             {
                 // 出力フォルダーへの書き出しは画面側が履歴保存の後に行う（履歴と合わせて全ブロックがそろった場合も書き出すため）。
                 _ = outputDirectory;
+                _state?.AdoptStatusWriter();
                 _decodedBytes = decoded;
                 _lastDecodedPath = null;
                 _lastError = null;
@@ -773,6 +780,7 @@ internal sealed class InputCoreWorker : IDisposable
             _decodedBytes = null;
             _lastDecodedPath = null;
             _completionPending = true;
+            _state?.AdoptStatusWriter();
             _state?.StatusBoard.Complete(faulted: true, message);
             StopLiveLocked();
             _liveMode = false;
@@ -796,6 +804,7 @@ internal sealed class InputCoreWorker : IDisposable
     {
         try
         {
+            state.AdoptStatusWriter();
             state.StatusBoard.SetProgress(new CoreProgressInfo(
                 CurrentFrame: CoreFrameKind.Fh,
                 CurrentBlockIndex: -1,

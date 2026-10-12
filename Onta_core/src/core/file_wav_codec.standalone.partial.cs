@@ -52,6 +52,7 @@ public sealed partial class FileWavCodec
     {
         ArgumentNullException.ThrowIfNull(state);
         tuning ??= DecodeRuntimeTuning.Default;
+        state.AdoptStatusWriter();
         var headerOfdm = CreateHeaderOfdm();
         var symbol = headerOfdm.SamplesPerOfdmSymbol;
         consumedEnd = Math.Clamp(bhStart + symbol, 0, leftSamples.Length);
