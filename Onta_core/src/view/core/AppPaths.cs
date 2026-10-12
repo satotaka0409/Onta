@@ -32,7 +32,7 @@ internal static class AppPaths
     public static string ManualDir => ResolveManualDir();
 
     /// <summary>
-    /// 表示言語のマニュアルフォルダーを解決します。リポジトリの Onta_manual\{言語} を優先し、無ければ同梱の manual\{言語} を使います。
+    /// 表示言語のマニュアルフォルダーを解決します。実行場所から見つかるリポジトリの Onta_manual\{言語} を優先し、無ければ同梱の manual\{言語} を使います。
     /// </summary>
     /// <remarks>開発中はリポジトリ側の編集を「再読込」で即反映できるよう、同梱コピーより優先します。表示言語の版が無ければ日本語版を使います。</remarks>
     /// <returns>Markdown を含む最初の候補フォルダー。見つからなければ同梱 manual\{言語} のパス。</returns>
@@ -40,13 +40,20 @@ internal static class AppPaths
     {
         var language = Onta.View.Language.CoreViewText.ManualLanguageFolder;
         var root = ResolveRootDir();
-        var candidates = new[]
-        {
-            Path.Combine(root, "Onta_manual", language),
-            Path.Combine(AppContext.BaseDirectory, "manual", language),
-            Path.Combine(root, "Onta_manual", FallbackManualLanguage),
-            Path.Combine(AppContext.BaseDirectory, "manual", FallbackManualLanguage),
-        };
+        var hasRepositoryManual = Directory.Exists(Path.Combine(root, "Onta_manual"));
+        var candidates = hasRepositoryManual
+            ? new[]
+            {
+                Path.Combine(root, "Onta_manual", language),
+                Path.Combine(AppContext.BaseDirectory, "manual", language),
+                Path.Combine(root, "Onta_manual", FallbackManualLanguage),
+                Path.Combine(AppContext.BaseDirectory, "manual", FallbackManualLanguage),
+            }
+            : new[]
+            {
+                Path.Combine(AppContext.BaseDirectory, "manual", language),
+                Path.Combine(AppContext.BaseDirectory, "manual", FallbackManualLanguage),
+            };
 
         foreach (var candidate in candidates)
         {
@@ -65,24 +72,68 @@ internal static class AppPaths
     /// <returns>存在する候補の最初のパス。見つからなければ BaseDirectory。</returns>
     private static string ResolveRootDir()
     {
-        var candidates = new[]
+        var starts = new[]
         {
-            @"C:\proj\Onta",
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..")),
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..")),
-            Path.GetFullPath(Environment.CurrentDirectory),
-            Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "..")),
+            AppContext.BaseDirectory,
+            Environment.CurrentDirectory,
         };
 
-        foreach (var candidate in candidates)
+        foreach (var start in starts)
         {
-            if (Directory.Exists(candidate))
+            var root = FindAncestorContainingDirectory(start, "Onta_manual");
+            if (root is not null)
             {
-                return candidate;
+                return root;
             }
         }
 
-        return AppContext.BaseDirectory;
+        foreach (var start in starts)
+        {
+            var full = Path.GetFullPath(start);
+            if (Directory.Exists(full))
+            {
+                return full;
+            }
+        }
+
+        return Path.GetFullPath(AppContext.BaseDirectory);
+    }
+
+    /// <summary>
+    /// 開始フォルダーから親へ辿り、指定した子フォルダーを持つ最初の祖先を返します。
+    /// </summary>
+    /// <param name="startPath">探索開始フォルダー。</param>
+    /// <param name="childDirectory">存在確認する子フォルダー名。</param>
+    /// <returns>見つかった祖先フォルダー。見つからなければ null。</returns>
+    private static string? FindAncestorContainingDirectory(string startPath, string childDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(startPath))
+        {
+            return null;
+        }
+
+        DirectoryInfo? current;
+        try
+        {
+            current = new DirectoryInfo(Path.GetFullPath(startPath));
+        }
+        catch
+        {
+            return null;
+        }
+
+        while (current is not null)
+        {
+            var candidate = Path.Combine(current.FullName, childDirectory);
+            if (Directory.Exists(candidate))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        return null;
     }
 
     /// <summary>

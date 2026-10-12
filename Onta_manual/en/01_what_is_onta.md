@@ -66,7 +66,15 @@ The same technologies are used every day in digital TV, smartphones, and Wi-Fi, 
   - Do not connect to the PC's microphone jack; the PC treats the signal as noise. Use a LINE input or similar
   - If you do not have a cassette deck, you can connect two PCs with an audio cable and use one as the sender and the other as the receiver
 
-## 1.5 Display Language
+## 1.5 Development Environment
+
+- Programming language: C#
+- Runtime: Microsoft .NET 8.0 (TargetFramework: net8.0-windows10.0.19041.0)
+- IDE: Visual Studio Code
+- Codec: Opus 1.4
+- Installer: Visual Studio Build Tools 2022 Ver 17.14.41 (ClickOnce)
+
+## 1.6 Display Language
 
 The screens are available in Japanese and English.
 
@@ -79,7 +87,7 @@ The screens are available in Japanese and English.
   - Any other language, or an invalid value, starts in English
 - The language is decided at startup. To switch, close Onta and start it again
 
-## 1.6 Basic Terms
+## 1.7 Basic Terms
 
 - Send: converting a file into an audio signal and outputting it
 - Receive: analyzing an audio signal and restoring the file
@@ -88,7 +96,7 @@ The screens are available in Japanese and English.
 - Stream: recording music as a continuous flow of data that can be played back from any point
 - Performance: a mode for checking the frequency response, distortion, wow/flutter, and modulation limits of a deck and tape
 
-## 1.7 The Following Chapters
+## 1.8 The Following Chapters
 
 - Chapter 2 explains the File screen and its settings.
 - Chapter 3 explains the History screen and how to use it.
