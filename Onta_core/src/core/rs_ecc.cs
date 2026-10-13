@@ -124,15 +124,24 @@ public static class RsEcc256
     {
         decoded128 = Array.Empty<byte>();
         metrics = default;
-        try
-        {
-            decoded128 = Decode(encoded160, out metrics);
-            return true;
-        }
-        catch
+        ArgumentNullException.ThrowIfNull(encoded160);
+        if (encoded160.Length != EncodedUnitSize)
         {
             return false;
         }
+
+        if (!ReedSolomonCodec.TryDecodeBlockWithMetrics(
+                encoded160,
+                ParitySymbols,
+                PayloadBytesPerBlock,
+                out var result))
+        {
+            return false;
+        }
+
+        decoded128 = result.Decoded;
+        metrics = result.Metrics;
+        return true;
     }
 }
 
@@ -296,6 +305,89 @@ internal static class ReedSolomonCodec
             PayloadCorrectionRate: payloadBytes == 0 ? 0.0 : (double)payloadCorrectedBits / (payloadBytes * 8));
 
         return new DecodeResult(decoded, metrics);
+    }
+
+    /// <summary>
+    /// 受信符号語を例外なしで復号します。
+    /// </summary>
+    /// <param name="received">受信した符号語バイト列。</param>
+    /// <param name="paritySymbols">パリティシンボル数。</param>
+    /// <param name="payloadBytes">復号対象ペイロード長。</param>
+    /// <param name="result">復号結果（成功時のみ有効）。</param>
+    /// <returns>復号成功時 true。</returns>
+    internal static bool TryDecodeBlockWithMetrics(
+        byte[] received,
+        int paritySymbols,
+        int payloadBytes,
+        out DecodeResult result)
+    {
+        result = default;
+        if (received.Length <= paritySymbols)
+        {
+            return false;
+        }
+
+        if (payloadBytes <= 0 || payloadBytes > received.Length - paritySymbols)
+        {
+            return false;
+        }
+
+        var syndromes = CalculateSyndromes(received, paritySymbols);
+        if (IsAllZero(syndromes))
+        {
+            var noParity = new byte[received.Length - paritySymbols];
+            Array.Copy(received, 0, noParity, 0, noParity.Length);
+            var noCorrectionMetrics = new RsEcc256.DecodeMetrics(
+                PayloadCorrectedBitCount: 0,
+                PayloadCorrectedByteCount: 0,
+                CodewordCorrectedSymbolCount: 0,
+                CodewordCorrectedBitCount: 0,
+                PayloadBitLength: payloadBytes * 8,
+                PayloadCorrectionRate: 0.0);
+            result = new DecodeResult(noParity, noCorrectionMetrics);
+            return true;
+        }
+
+        var errorLocator = FindErrorLocatorBerlekampMassey(syndromes, paritySymbols);
+        if (!TryFindErrorPositions(errorLocator, received.Length, out var errorPositions) || errorPositions.Count == 0)
+        {
+            return false;
+        }
+
+        var corrected = (byte[])received.Clone();
+        if (!TrySolveErrorMagnitudes(syndromes, errorPositions, corrected.Length, out var magnitudes))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < errorPositions.Count; i++)
+        {
+            corrected[errorPositions[i]] ^= (byte)magnitudes[i];
+        }
+
+        var check = CalculateSyndromes(corrected, paritySymbols);
+        if (!IsAllZero(check))
+        {
+            return false;
+        }
+
+        var payloadCorrectedBits = CountDifferentBits(received, corrected, payloadBytes);
+        var payloadCorrectedBytes = CountDifferentBytes(received, corrected, payloadBytes);
+        var codewordCorrectedBits = CountDifferentBits(received, corrected, corrected.Length);
+        var codewordCorrectedSymbols = CountDifferentBytes(received, corrected, corrected.Length);
+
+        var decoded = new byte[corrected.Length - paritySymbols];
+        Array.Copy(corrected, 0, decoded, 0, decoded.Length);
+        var metrics = new RsEcc256.DecodeMetrics(
+            PayloadCorrectedBitCount: payloadCorrectedBits,
+            PayloadCorrectedByteCount: payloadCorrectedBytes,
+            CodewordCorrectedSymbolCount: codewordCorrectedSymbols,
+            CodewordCorrectedBitCount: codewordCorrectedBits,
+            PayloadBitLength: payloadBytes * 8,
+            PayloadCorrectionRate: payloadBytes == 0 ? 0.0 : (double)payloadCorrectedBits / (payloadBytes * 8));
+
+        result = new DecodeResult(decoded, metrics);
+        return true;
     }
 
     /// <summary>
@@ -513,7 +605,8 @@ internal static class ReedSolomonCodec
             var discrepancy = syndromes[n];
             for (var i = 1; i <= l; i++)
             {
-                discrepancy ^= GfMultiply(c[i], syndromes[n - i]);
+                var coefficient = i < c.Count ? c[i] : 0;
+                discrepancy ^= GfMultiply(coefficient, syndromes[n - i]);
             }
 
             if (discrepancy == 0)
@@ -578,6 +671,34 @@ internal static class ReedSolomonCodec
     }
 
     /// <summary>
+    /// 誤り位置を例外なしで探索します。
+    /// </summary>
+    /// <param name="errorLocatorLowDegree">低次係数順の誤り位置多項式。</param>
+    /// <param name="messageLength">符号語長。</param>
+    /// <param name="positions">誤り位置一覧。</param>
+    /// <returns>誤り位置を確定できた場合 true。</returns>
+    private static bool TryFindErrorPositions(int[] errorLocatorLowDegree, int messageLength, out List<int> positions)
+    {
+        var degree = errorLocatorLowDegree.Length - 1;
+        positions = new List<int>(Math.Max(0, degree));
+        if (degree <= 0)
+        {
+            return true;
+        }
+
+        for (var i = 0; i < messageLength; i++)
+        {
+            var x = GfPowAlpha(255 - i);
+            if (EvaluatePolynomialLowDegree(errorLocatorLowDegree, x) == 0)
+            {
+                positions.Add(messageLength - 1 - i);
+            }
+        }
+
+        return positions.Count == degree;
+    }
+
+    /// <summary>
     /// 誤り値（マグニチュード）を連立方程式で解きます。
     /// </summary>
     /// <param name="syndromes">シンドローム配列。</param>
@@ -613,6 +734,58 @@ internal static class ReedSolomonCodec
         }
 
         return SolveLinearSystemGf256(matrix, count);
+    }
+
+    /// <summary>
+    /// 誤り値（マグニチュード）を例外なしで解きます。
+    /// </summary>
+    /// <param name="syndromes">シンドローム配列。</param>
+    /// <param name="errorPositions">誤り位置一覧。</param>
+    /// <param name="messageLength">符号語長。</param>
+    /// <param name="magnitudes">解けた誤り値配列。</param>
+    /// <returns>求解に成功した場合 true。</returns>
+    private static bool TrySolveErrorMagnitudes(int[] syndromes, List<int> errorPositions, int messageLength, out int[] magnitudes)
+    {
+        var count = errorPositions.Count;
+        if (count == 0)
+        {
+            magnitudes = Array.Empty<int>();
+            return true;
+        }
+
+        if (count > syndromes.Length)
+        {
+            magnitudes = Array.Empty<int>();
+            return false;
+        }
+
+        var basePowers = new int[count];
+        var rowPowers = new int[count];
+        for (var col = 0; col < count; col++)
+        {
+            if ((uint)errorPositions[col] >= (uint)messageLength)
+            {
+                magnitudes = Array.Empty<int>();
+                return false;
+            }
+
+            var locatorExponent = messageLength - 1 - errorPositions[col];
+            basePowers[col] = GfPowAlpha(locatorExponent);
+            rowPowers[col] = 1;
+        }
+
+        var matrix = new int[count, count + 1];
+        for (var row = 0; row < count; row++)
+        {
+            matrix[row, count] = syndromes[row];
+            for (var col = 0; col < count; col++)
+            {
+                matrix[row, col] = rowPowers[col];
+                rowPowers[col] = GfMultiply(rowPowers[col], basePowers[col]);
+            }
+        }
+
+        return TrySolveLinearSystemGf256(matrix, count, out magnitudes);
     }
 
     /// <summary>
@@ -683,6 +856,78 @@ internal static class ReedSolomonCodec
         }
 
         return solution;
+    }
+
+    /// <summary>
+    /// GF(256) 上の拡大行列を例外なしで解きます。
+    /// </summary>
+    /// <param name="augmentedMatrix">係数＋右辺を含む拡大行列。</param>
+    /// <param name="size">未知数の個数（正方部の次数）。</param>
+    /// <param name="solution">求解できた解ベクトル。</param>
+    /// <returns>求解に成功した場合 true。</returns>
+    private static bool TrySolveLinearSystemGf256(int[,] augmentedMatrix, int size, out int[] solution)
+    {
+        var row = 0;
+        for (var col = 0; col < size && row < size; col++)
+        {
+            var pivot = row;
+            while (pivot < size && augmentedMatrix[pivot, col] == 0)
+            {
+                pivot++;
+            }
+
+            if (pivot == size)
+            {
+                continue;
+            }
+
+            if (pivot != row)
+            {
+                SwapRows(augmentedMatrix, pivot, row, size + 1);
+            }
+
+            var pivotValue = augmentedMatrix[row, col];
+            var pivotInverse = GfInverse(pivotValue);
+            for (var j = col; j <= size; j++)
+            {
+                augmentedMatrix[row, j] = GfMultiply(augmentedMatrix[row, j], pivotInverse);
+            }
+
+            for (var i = 0; i < size; i++)
+            {
+                if (i == row)
+                {
+                    continue;
+                }
+
+                var factor = augmentedMatrix[i, col];
+                if (factor == 0)
+                {
+                    continue;
+                }
+
+                for (var j = col; j <= size; j++)
+                {
+                    augmentedMatrix[i, j] ^= GfMultiply(factor, augmentedMatrix[row, j]);
+                }
+            }
+
+            row++;
+        }
+
+        if (row < size)
+        {
+            solution = Array.Empty<int>();
+            return false;
+        }
+
+        solution = new int[size];
+        for (var i = 0; i < size; i++)
+        {
+            solution[i] = augmentedMatrix[i, size];
+        }
+
+        return true;
     }
 
     /// <summary>

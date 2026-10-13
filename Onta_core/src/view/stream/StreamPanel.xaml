@@ -38,40 +38,49 @@
             <UniformGrid Columns="3"
                          Margin="2">
               <RadioButton x:Name="Rate19Radio"
-                           GroupName="StreamRate" Checked="OnTxRateChanged"
+                           GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="19Kbps"
                            Tag="1"
                            IsChecked="True"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="21Kbps"
                            Tag="2"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="23Kbps"
                            Tag="3"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="26Kbps"
                            Tag="4"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="28Kbps"
                            Tag="5"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="33Kbps"
                            Tag="6"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="40Kbps"
                            Tag="7"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="44Kbps"
                            Tag="8"
                            Margin="0,0,8,4"/>
-              <RadioButton GroupName="StreamRate" Checked="OnTxRateChanged"
+              <RadioButton GroupName="StreamRate"
+                           Checked="OnTxRateChanged"
                            Content="50Kbps"
                            Tag="9"
                            Margin="0,0,8,4"/>
@@ -217,6 +226,13 @@
                      Foreground="{StaticResource BrushTextMuted}"/>
           <StackPanel VerticalAlignment="Bottom"
                       HorizontalAlignment="Right">
+            <TextBlock x:Name="TxPlayTimeText"
+                       Text="0:00 / 0:00"
+                       Width="96"
+                       Margin="0,0,0,6"
+                       HorizontalAlignment="Right"
+                       TextAlignment="Center"
+                       Foreground="{StaticResource BrushTextMuted}"/>
             <Button x:Name="TxStartButton"
                     Content="{x:Static lang:CoreViewText.Start}"
                     Width="96"

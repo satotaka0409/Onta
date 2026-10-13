@@ -67,6 +67,7 @@ The Send panel is where you set the send conditions and start or stop sending.
 - You cannot start without selecting an input file.
 - You cannot start if the selected input file does not exist.
 - Enable either WAV Output or Audio Output.
+- When recording to tape, turn Dolby noise reduction OFF.
 
 ## 2.3 Receive Panel
 

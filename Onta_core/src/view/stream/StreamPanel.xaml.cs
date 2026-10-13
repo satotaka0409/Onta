@@ -845,6 +845,7 @@ public partial class StreamPanel : UserControl
             };
             _tx.Start(settings);
             TxStatusText.Text = CoreViewText.SendingNow;
+            TxPlayTimeText.Text = "0:00 / --:--";
             UpdateStartStopExclusive();
         }
         catch (Exception ex)
@@ -1103,6 +1104,7 @@ public partial class StreamPanel : UserControl
         if (_tx.TryConsumeCompletion(out var txOk, out var txMsg))
         {
             TxStatusText.Text = txOk ? txMsg : CoreViewText.FailedWith(txMsg);
+            UpdateTxPlaybackTimeText();
             UpdateStartStopExclusive();
         }
 
@@ -1113,6 +1115,7 @@ public partial class StreamPanel : UserControl
         }
 
         UpdateStartStopExclusive();
+        UpdateTxPlaybackTimeText();
 
         if (_rx.IsBusy)
         {
@@ -1147,6 +1150,36 @@ public partial class StreamPanel : UserControl
         {
             UpdateRxWowFlutter();
         }
+    }
+
+    /// <summary>
+    /// 送信の現在位置と曲長を「分:秒 / 分:秒」で更新します。
+    /// </summary>
+    private void UpdateTxPlaybackTimeText()
+    {
+        if (TxPlayTimeText is null)
+        {
+            return;
+        }
+
+        var (currentSeconds, totalSeconds) = _tx.PlaybackTime;
+        var currentText = FormatMinutesSeconds(currentSeconds);
+        var totalText = totalSeconds > 0 ? FormatMinutesSeconds(totalSeconds) : "--:--";
+        TxPlayTimeText.Text = $"{currentText} / {totalText}";
+    }
+
+    /// <summary>
+    /// 秒数を「分:秒」形式へ変換します。
+    /// </summary>
+    /// <param name="seconds">秒数。</param>
+    /// <returns>分:秒。</returns>
+    private static string FormatMinutesSeconds(double seconds)
+    {
+        var safe = Math.Max(0.0, seconds);
+        var totalSeconds = (int)Math.Floor(safe);
+        var minutes = totalSeconds / 60;
+        var sec = totalSeconds % 60;
+        return $"{minutes}:{sec:00}";
     }
 
     /// <summary>

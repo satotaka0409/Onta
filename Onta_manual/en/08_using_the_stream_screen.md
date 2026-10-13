@@ -19,32 +19,32 @@ The top of the Stream screen is for sending (recording), and the bottom is for r
 
 ### 8.2.1 Send (Recording)
 
-| Item | Description |
-| :--- | :--- |
-| Rate | Recording rate (audio bitrate). Choose from 19 / 21 / 23 / 26 / 28 / 33 / 40 / 44 / 50 Kbps |
-| I/O | Source (File Input / Audio Input), output device, and volume |
-| Input File | The audio file for file input (WAV / FLAC / MP3). Drag and drop onto the path box also works |
-| Input Device | The recording device and volume for audio input |
-| Output Device | The audio output device connected to the cassette deck, and its volume |
-| Title / Artist | Track information to record (optional) |
-| Cover Art | The image file to record (PNG / JPEG / BMP) and its format |
-| Bytes / Size over limit | The size of the converted cover art. "Size over limit" appears above 4096 bytes |
-| Start / Stop | Starts and stops recording (sending) |
+| Item                    | Description                                                                                  |
+| :---------------------- | :------------------------------------------------------------------------------------------- |
+| Rate                    | Recording rate (audio bitrate). Choose from 19 / 21 / 23 / 26 / 28 / 33 / 40 / 44 / 50 Kbps  |
+| I/O                     | Source (File Input / Audio Input), output device, and volume                                 |
+| Input File              | The audio file for file input (WAV / FLAC / MP3). Drag and drop onto the path box also works |
+| Input Device            | The recording device and volume for audio input                                              |
+| Output Device           | The audio output device connected to the cassette deck, and its volume                       |
+| Title / Artist          | Track information to record (optional)                                                       |
+| Cover Art               | The image file to record (PNG / JPEG / BMP) and its format                                   |
+| Bytes / Size over limit | The size of the converted cover art. "Size over limit" appears above 4096 bytes              |
+| Start / Stop            | Starts and stops recording (sending)                                                         |
 
 - The send settings (rate, input/output, devices and volumes, title, artist, cover art) and the receive input device and volume are saved when you close Onta and restored the next time.
 - If a previously used device cannot be found, the default device is used.
 
 ### 8.2.2 Receive (Playback)
 
-| Item | Description |
-| :--- | :--- |
-| Rate | The rate detected from the stream being received |
-| Input Device / Volume | The recording device connected to the cassette deck's output, and its volume |
+| Item                   | Description                                                                               |
+| :--------------------- | :---------------------------------------------------------------------------------------- |
+| Rate                   | The rate detected from the stream being received                                          |
+| Input Device / Volume  | The recording device connected to the cassette deck's output, and its volume              |
 | Output Device / Volume | The device that plays the received sound, and its volume (can be changed while receiving) |
-| Title / Artist | The received track information |
-| Cover Art | The received image, its size, and its bytes |
-| Wow/Flutter | The small, quick speed wobble of the tape (L/R meters and time graph, ±0.5%) |
-| Start / Stop | Starts and stops receiving |
+| Title / Artist         | The received track information                                                            |
+| Cover Art              | The received image, its size, and its bytes                                               |
+| Wow/Flutter            | The small, quick speed wobble of the tape (L/R meters and time graph, ±0.5%)              |
+| Start / Stop           | Starts and stops receiving                                                                |
 
 ### 8.2.3 Graphs
 
@@ -61,20 +61,21 @@ While receiving, the graphs show **the signal being received**. While sending, t
 
 A higher rate gives better sound but needs a tape in better condition, because it uses more complex modulation and higher frequencies.
 
-| Label | Subcarriers / Modulation | Audio bitrate | Guide |
-| :--- | :--- | :--- | :--- |
-| 19Kbps | 48SC / 8PSK | 19.6 kbps | Most stable. For tapes in poor condition |
-| 21Kbps | 56SC / 8PSK | 21.6 kbps | |
-| 23Kbps | 64SC / 8PSK | 23.2 kbps | |
-| 26Kbps | 48SC / 16QAM | 26.4 kbps | |
-| 28Kbps | 56SC / 16QAM | 28.4 kbps | |
-| 33Kbps | 64SC / 16QAM | 33.2 kbps | |
-| 40Kbps | 48SC / 64QAM | 40.0 kbps | 64QAM without the high frequencies (above 11 kHz). Sensitive to noise |
-| 44Kbps | 56SC / 64QAM | 44.4 kbps | |
-| 50Kbps | 64SC / 64QAM | 50.4 kbps | Best sound. For a tape and deck in very good condition |
+| Label  | Subcarriers / Modulation | Audio bitrate | Guide                                                                 |
+| :----- | :----------------------- | :------------ | :-------------------------------------------------------------------- |
+| 19Kbps | 48SC / 8PSK              | 19.6 kbps     | Most stable. For tapes in poor condition                              |
+| 21Kbps | 56SC / 8PSK              | 21.6 kbps     |                                                                       |
+| 23Kbps | 64SC / 8PSK              | 23.2 kbps     |                                                                       |
+| 26Kbps | 48SC / 16QAM             | 26.4 kbps     |                                                                       |
+| 28Kbps | 56SC / 16QAM             | 28.4 kbps     |                                                                       |
+| 33Kbps | 64SC / 16QAM             | 33.2 kbps     |                                                                       |
+| 40Kbps | 48SC / 64QAM             | 40.0 kbps     | 64QAM without the high frequencies (above 11 kHz). Sensitive to noise |
+| 44Kbps | 56SC / 64QAM             | 44.4 kbps     |                                                                       |
+| 50Kbps | 64SC / 64QAM             | 50.4 kbps     | Best sound. For a tape and deck in very good condition                |
 
 - At every rate, recording takes about as long as the song itself.
 - If you are unsure, first check that recording and playback work at 19Kbps, then raise the rate step by step.
+- You can change the recording rate even while sending.
 - On decks or tapes that lose treble (above 10 kHz), 56SC and 64SC (21 / 23 / 28 / 33 / 44 / 50Kbps) tend to be unstable. 48SC (19 / 26 / 40Kbps) stays below 11 kHz. 64QAM (40 / 44 / 50Kbps) is also sensitive to noise, so try it only after 33Kbps works reliably. Checking the FFT and I-Q on the Performance screen first is the surest way (see [9. Using the Performance Screen](./09_using_the_performance_screen.md)).
 
 ## 8.4 Step 1: Preparing to Record
@@ -116,12 +117,12 @@ All track information is optional. **Items you leave empty are not recorded** (t
 1. Select an image file (PNG / JPEG / BMP) with Select File.
 2. Choose the image format. The image is shrunk to that size and converted to PNG.
 
-| Image format | Resolution | Color |
-| :--- | :--- | :--- |
-| 32x32 color | 32 × 32 | Color |
-| 48x48 color | 48 × 48 | Color |
-| 48x48 grayscale | 48 × 48 | Grayscale |
-| 64x64 grayscale | 64 × 64 | Grayscale |
+| Image format    | Resolution | Color     |
+| :-------------- | :--------- | :-------- |
+| 32x32 color     | 32 × 32    | Color     |
+| 48x48 color     | 48 × 48    | Color     |
+| 48x48 grayscale | 48 × 48    | Grayscale |
+| 64x64 grayscale | 64 × 64    | Grayscale |
 
 3. Check the converted size in Bytes.
    - The limit is 4096 bytes. Above that, "Size over limit" appears and you cannot start.
@@ -132,10 +133,10 @@ All track information is optional. **Items you leave empty are not recorded** (t
 
 Track information is sent a little at a time with each packet, rotating through title, artist, and cover art. Large cover art takes longer to arrive in full at the receiver.
 
-| Cover art size | 19Kbps | 33Kbps | 50Kbps |
-| :--- | :--- | :--- | :--- |
-| 1024 bytes | about 32 s | about 19 s | about 13 s |
-| 4096 bytes | about 2.1 min | about 1.3 min | about 51 s |
+| Cover art size | 19Kbps        | 33Kbps        | 50Kbps     |
+| :------------- | :------------ | :------------ | :--------- |
+| 1024 bytes     | about 32 s    | about 19 s    | about 13 s |
+| 4096 bytes     | about 2.1 min | about 1.3 min | about 51 s |
 
 (Estimates when all three items, title, artist, and cover art, are sent)
 

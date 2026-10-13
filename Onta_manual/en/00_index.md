@@ -4,8 +4,8 @@
 
 | Item         | Value      |
 | :----------- | :--------- |
-| Version      | 1.0.0      |
-| Last updated | 2026-10-10 |
+| Version      | 1.0.1      |
+| Last updated | 2026-10-13 |
 
 [Update History](./97_update_history.md)
 

@@ -1508,6 +1508,54 @@ public sealed partial class FileWavCodec
         ApplyReedSolomonDecode(encoded, out _);
 
     /// <summary>
+    /// RS 符号語を例外なしで復号します。
+    /// </summary>
+    /// <param name="encoded">RS 符号語バイト列。</param>
+    /// <param name="decoded">成功時の RS 復号後ペイロード（パディング含む）。</param>
+    /// <param name="metrics">復号メトリクス出力。</param>
+    /// <returns>復号成功時 true。</returns>
+    private static bool TryApplyReedSolomonDecode(byte[] encoded, out byte[] decoded, out RsEcc256.DecodeMetrics metrics)
+    {
+        decoded = Array.Empty<byte>();
+        metrics = default;
+        if (encoded.Length % RsEcc256.EncodedUnitSize != 0)
+        {
+            return false;
+        }
+
+        var unitCount = encoded.Length / RsEcc256.EncodedUnitSize;
+        var output = new byte[unitCount * RsEcc256.DataUnitSize];
+        var unit = new byte[RsEcc256.EncodedUnitSize];
+        var writeOffset = 0;
+        long correctedBits = 0;
+        long payloadBits = 0;
+
+        for (var offset = 0; offset < encoded.Length; offset += RsEcc256.EncodedUnitSize)
+        {
+            Buffer.BlockCopy(encoded, offset, unit, 0, RsEcc256.EncodedUnitSize);
+            if (!RsEcc256.TryDecode(unit, out var unitDecoded, out var unitMetrics))
+            {
+                return false;
+            }
+
+            correctedBits += unitMetrics.PayloadCorrectedBitCount;
+            payloadBits += unitMetrics.PayloadBitLength;
+            Buffer.BlockCopy(unitDecoded, 0, output, writeOffset, unitDecoded.Length);
+            writeOffset += unitDecoded.Length;
+        }
+
+        metrics = new RsEcc256.DecodeMetrics(
+            PayloadCorrectedBitCount: (int)Math.Min(int.MaxValue, correctedBits),
+            PayloadCorrectedByteCount: 0,
+            CodewordCorrectedSymbolCount: 0,
+            CodewordCorrectedBitCount: 0,
+            PayloadBitLength: (int)Math.Min(int.MaxValue, payloadBits),
+            PayloadCorrectionRate: payloadBits == 0 ? 0.0 : correctedBits / (double)payloadBits);
+        decoded = output;
+        return true;
+    }
+
+    /// <summary>
     /// RS 符号語を復号し、復号メトリクスを返します。
     /// </summary>
     /// <param name="encoded">RS 符号語バイト列。</param>

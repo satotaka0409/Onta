@@ -542,6 +542,16 @@ public static class CoreViewText
     /// <param name="seconds">経過秒。</param>
     /// <returns>表示文字列。</returns>
     public static string TxRunningDuration(double seconds) => T($"送信中… {seconds:0}s", $"Transmitting... {seconds:0}s");
+
+    /// <summary>
+    /// ストリーム送信の再生位置表示を返します。
+    /// </summary>
+    /// <param name="current">現在の再生時刻（分:秒）。</param>
+    /// <param name="total">曲の長さ（分:秒、未確定時は --:--）。</param>
+    /// <returns>表示文字列。</returns>
+    public static string StreamTxPlaybackTime(string current, string total) =>
+        T($"現在の再生 {current} / 曲 {total}", $"Now {current} / Song {total}");
+
     public static string RxAnalyzingWav => T("WAV 解析中", "Analyzing WAV");
     public static string Done => T("完了", "Done");
     public static string Stopped => T("停止", "Stopped");

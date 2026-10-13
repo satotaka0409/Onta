@@ -47,9 +47,23 @@ internal sealed class StreamTxWorker : IDisposable
     private CancellationTokenSource? _cts;
     private (bool Success, string Message)? _completion;
     private bool _disposed;
+    private double _playbackCurrentSeconds;
+    private double _playbackTotalSeconds;
 
     /// <summary>共有状態（進捗・FFT・I-Q）。</summary>
     public CoreExecutionStatusBoard SharedStatus => _status;
+
+    /// <summary>現在の再生位置（秒）と曲全体の長さ（秒）を返します。総秒が 0 以下なら未確定です。</summary>
+    public (double CurrentSeconds, double TotalSeconds) PlaybackTime
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return (_playbackCurrentSeconds, _playbackTotalSeconds);
+            }
+        }
+    }
 
     /// <summary>実行中か。</summary>
     public bool IsBusy
@@ -105,6 +119,8 @@ internal sealed class StreamTxWorker : IDisposable
             _completion = null;
             _pcmWriteTotal = 0;
             _lastFftPublishMs = -1;
+            _playbackCurrentSeconds = 0;
+            _playbackTotalSeconds = 0;
             _outputVolume = settings.OutputVolume;
             _inputVolume = settings.InputVolume;
             _requestedModeId = 0;
@@ -210,6 +226,10 @@ internal sealed class StreamTxWorker : IDisposable
                 using var reader = new StreamAudioFilePcmReader(settings.WavPath, StreamConstants.DefaultSampleRate);
                 var streamSampleRate = reader.SampleRate;
                 _vizSampleRate = streamSampleRate;
+                lock (_sync)
+                {
+                    _playbackTotalSeconds = Math.Max(0.0, reader.TotalSeconds);
+                }
                 pipeline = new StreamTxPipeline(settings.ModeId, settings.Title, settings.Artist, cover, streamSampleRate);
                 player = OpenPlayer(outputDevice, streamSampleRate);
 
@@ -225,6 +245,14 @@ internal sealed class StreamTxWorker : IDisposable
                     // STOP でもパケットの途中で切らず、このチャンク分は送り切ってから EOF のパケットへ進む
                     Emit(pipeline.PushPcm(left, right), pipeline.Mode, player, CancellationToken.None);
 
+                    lock (_sync)
+                    {
+                        var total = _playbackTotalSeconds;
+                        _playbackCurrentSeconds = total > 0
+                            ? Math.Clamp(reader.CurrentSeconds, 0.0, total)
+                            : Math.Max(0.0, reader.CurrentSeconds);
+                    }
+
                     _status.SetProgress(new CoreProgressInfo(
                         CurrentFrame: CoreFrameKind.Bd,
                         CurrentBlockIndex: 0,
@@ -237,6 +265,13 @@ internal sealed class StreamTxWorker : IDisposable
                 // 入力の終わり・STOP とも、EOF を立てた最後のパケットを送り、キューを鳴らし切ってから閉じる
                 Emit(pipeline.Flush(), pipeline.Mode, player, CancellationToken.None);
                 player.FinishAndWait(TxDrainTimeout);
+                lock (_sync)
+                {
+                    if (_playbackTotalSeconds > 0)
+                    {
+                        _playbackCurrentSeconds = _playbackTotalSeconds;
+                    }
+                }
                 token.ThrowIfCancellationRequested();
             }
             else
@@ -246,6 +281,7 @@ internal sealed class StreamTxWorker : IDisposable
                 _vizSampleRate = streamSampleRate;
                 pipeline = new StreamTxPipeline(settings.ModeId, settings.Title, settings.Artist, cover, streamSampleRate);
                 player = OpenPlayer(outputDevice, streamSampleRate);
+                var elapsed = System.Diagnostics.Stopwatch.StartNew();
 
                 var queue = new Queue<(Complex[] L, Complex[] R)>();
                 var gate = new object();
@@ -286,6 +322,11 @@ internal sealed class StreamTxWorker : IDisposable
                     var right = ToDouble(item.Value.R);
                     // STOP でもパケットの途中で切らず、このチャンク分は送り切ってから EOF のパケットへ進む
                     Emit(pipeline.PushPcm(left, right), pipeline.Mode, player, CancellationToken.None);
+                    lock (_sync)
+                    {
+                        _playbackCurrentSeconds = Math.Max(0.0, elapsed.Elapsed.TotalSeconds);
+                        _playbackTotalSeconds = 0.0;
+                    }
 
                     _status.SetProgress(new CoreProgressInfo(
                         CurrentFrame: CoreFrameKind.Bd,

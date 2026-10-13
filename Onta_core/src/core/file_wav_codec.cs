@@ -739,11 +739,11 @@ public sealed partial class FileWavCodec
         var rightPcm = new List<Complex>(1 << 20);
         var pcmEmitted = 0;
 
-                if (txStatusBoard is not null)
-                {
-                    // エンコード開始時は先頭がプリアンブル／FH（L のみ表示）。
-                    txStatusBoard.SetFftStereoMode(false);
-                }
+        if (txStatusBoard is not null)
+        {
+            // エンコード開始時は先頭がプリアンブル／FH（L のみ表示）。
+            txStatusBoard.SetFftStereoMode(false);
+        }
 
         /// <summary>
         /// ステレオ時に L/R の PCM 長が一致していることを確認します。
@@ -2027,9 +2027,7 @@ public sealed partial class FileWavCodec
                         var probeHeaderOfdm = headerOfdm;
                         var probeCursor = bhStart;
                         var probeLogical = logical + (bhStart - cursor);
-                        try
-                        {
-                            var probeHeader = DecodeHeaderPacketSyncedTryingGrids(
+                        if (TryDecodeHeaderPacketSyncedTryingGrids(
                                 ref probeHeaderOfdm,
                                 leftSamples,
                                 rightSamples,
@@ -2038,8 +2036,10 @@ public sealed partial class FileWavCodec
                                 BlockHeaderBytes,
                                 BlockHeaderPilot,
                                 fineRadius,
+                                out var probeHeader,
                                 statusBoard: null,
-                                frameKind: CoreFrameKind.Bh);
+                                frameKind: CoreFrameKind.Bh))
+                        {
                             EnsureHeaderCrc(probeHeader, "block header resync probe");
                             var blockSize = BinaryPrimitives.ReadInt32BigEndian(probeHeader.AsSpan(BlockHeaderSizeOffset, 4));
                             if (blockSize < 0 || blockSize > DataBlockBytes)
@@ -2053,10 +2053,8 @@ public sealed partial class FileWavCodec
                             nextLogical = logical + (nextCursor - cursor);
                             return BlockHeaderSeekResult.Found;
                         }
-                        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
-                        {
-                            continue;
-                        }
+
+                        continue;
                     }
 
                     return rangeComplete ? BlockHeaderSeekResult.NotFound : BlockHeaderSeekResult.NeedMoreSamples;

@@ -2,6 +2,11 @@
 
 Changes to Onta, newest first.
 
+## 1.0.1 (2026-10-13)
+
+- Added playback time display on the Stream send panel (mm:ss / mm:ss), centered directly above the Start button
+- Updated manual text (including the Dolby noise reduction OFF note for stream/file recording)
+
 ## 1.0.0 (2026-09-27) First Release
 
 The first public release. With four screens (File, History, Stream, and Performance), Onta records data on cassette tape as sound and recovers it by playing the tape back.

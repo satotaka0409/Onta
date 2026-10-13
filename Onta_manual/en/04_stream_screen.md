@@ -113,6 +113,7 @@ Choose the recording rate (the Opus audio bitrate) from nine levels. The rate al
 - You cannot start receiving while sending (sending and receiving cannot run at the same time)
 - You cannot start if the cover art is over the size limit
 - With file input, if no input file is selected (or it does not exist), "Failed: Input file was not found." appears right after you press Start, and sending stops
+- When recording to tape, turn Dolby noise reduction OFF.
 
 ![Send panel](./picture/stream_send01.png)
 
@@ -204,11 +205,11 @@ Switch between them with the radio buttons.
 - The title shows the modulation, and the frame switches automatically between 8PSK, 16QAM, and 64QAM (while receiving, it follows the detected rate)
 - Points are colored by subcarrier group, with a legend on the right
 
-| Rate                             | Groups            |
-| :------------------------------- | :---------------- |
-| 19Kbps / 26Kbps / 40Kbps (48SC)  | A B C D E F       |
-| 21Kbps / 28Kbps / 44Kbps (56SC)  | A B C D E F G     |
-| 23Kbps / 33Kbps / 50Kbps (64SC)  | A B C D E F G H   |
+| Rate                            | Groups          |
+| :------------------------------ | :-------------- |
+| 19Kbps / 26Kbps / 40Kbps (48SC) | A B C D E F     |
+| 21Kbps / 28Kbps / 44Kbps (56SC) | A B C D E F G   |
+| 23Kbps / 33Kbps / 50Kbps (64SC) | A B C D E F G H |
 
 | Group | I-Q color |
 | :---: | :-------: |
@@ -226,13 +227,13 @@ Switch between them with the radio buttons.
 
 ## 4.6 Comparison with the File Screen
 
-| Item                      | File screen                                   | Stream screen                                          |
-| :------------------------ | :-------------------------------------------- | :----------------------------------------------------- |
-| Purpose                   | Sending and receiving files                   | Continuous recording and playback of music             |
-| Recorded data             | Any file                                      | Opus audio, plus track info and cover art              |
-| Playback from the middle  | No (matched block by block)                   | Yes                                                    |
-| Channel                   | Mono / Stereo                                 | Stereo only                                            |
-| Subcarriers / modulation  | 16 to 72 SC / BPSK to 64QAM, chosen separately | Decided by the rate (9 levels; 48 to 64 SC)           |
-| Send output               | WAV / Audio                                   | Audio only                                             |
-| Receive input             | WAV / Audio                                   | Audio only                                             |
-| History                   | Sends and receives are saved                  | Not saved                                              |
+| Item                     | File screen                                    | Stream screen                               |
+| :----------------------- | :--------------------------------------------- | :------------------------------------------ |
+| Purpose                  | Sending and receiving files                    | Continuous recording and playback of music  |
+| Recorded data            | Any file                                       | Opus audio, plus track info and cover art   |
+| Playback from the middle | No (matched block by block)                    | Yes                                         |
+| Channel                  | Mono / Stereo                                  | Stereo only                                 |
+| Subcarriers / modulation | 16 to 72 SC / BPSK to 64QAM, chosen separately | Decided by the rate (9 levels; 48 to 64 SC) |
+| Send output              | WAV / Audio                                    | Audio only                                  |
+| Receive input            | WAV / Audio                                    | Audio only                                  |
+| History                  | Sends and receives are saved                   | Not saved                                   |

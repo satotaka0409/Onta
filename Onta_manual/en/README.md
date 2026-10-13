@@ -5,7 +5,7 @@ It covers the screens and how to use them. Technical specifications (data struct
 
 ## Contents
 
-- [Index (version 1.0)](./00_index.md)
+- [Index (version 1.0.1)](./00_index.md)
 
 1. [What Is Onta?](./01_what_is_onta.md)
 2. [File Screen](./02_file_screen.md)
@@ -24,4 +24,4 @@ It covers the screens and how to use them. Technical specifications (data struct
 
 ---
 
-Last updated: 2026-09-27
+Last updated: 2026-10-13

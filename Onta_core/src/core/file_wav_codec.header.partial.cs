@@ -172,6 +172,86 @@ public sealed partial class FileWavCodec
     }
 
     /// <summary>
+    /// ヘッダーパケットを同期復号し、失敗時は反対の搬送波グリッドで再試行します（例外なし）。
+    /// </summary>
+    /// <param name="headerOfdm">ヘッダー用 OFDM 生成器（グリッド切替時に差し替え）。</param>
+    /// <param name="leftSamples">左チャネル PCM。</param>
+    /// <param name="rightSamples">右チャネル PCM。</param>
+    /// <param name="warpedCursor">ワウ補正後カーソル（成功時に更新）。</param>
+    /// <param name="logicalOffset">論理サンプルオフセット（成功時に更新）。</param>
+    /// <param name="payloadLength">期待するヘッダーペイロード長（バイト）。</param>
+    /// <param name="expectedPilot">期待する先頭パイロットパターン。</param>
+    /// <param name="searchRadius">同期探索半径（サンプル）。</param>
+    /// <param name="payload">復号したヘッダーバイト列（成功時）。</param>
+    /// <param name="onSyncProgress">同期進捗（完了数, 総数）の通知。</param>
+    /// <param name="statusBoard">画面共有用の実行状態ボード。</param>
+    /// <param name="frameKind">フレーム種別（FH/BH 等）。</param>
+    /// <returns>復号成功時 true。</returns>
+    private bool TryDecodeHeaderPacketSyncedTryingGrids(
+        ref OfdmGenerator headerOfdm,
+        Complex[] leftSamples,
+        Complex[] rightSamples,
+        ref int warpedCursor,
+        ref long logicalOffset,
+        int payloadLength,
+        byte[]? expectedPilot,
+        int searchRadius,
+        out byte[] payload,
+        Action<int, int>? onSyncProgress = null,
+        CoreExecutionStatusBoard? statusBoard = null,
+        CoreFrameKind frameKind = CoreFrameKind.Fh)
+    {
+        payload = Array.Empty<byte>();
+        var savedCursor = warpedCursor;
+        var savedLogical = logicalOffset;
+
+        try
+        {
+            payload = DecodeHeaderPacketSynced(
+                leftSamples,
+                rightSamples,
+                ref warpedCursor,
+                ref logicalOffset,
+                headerOfdm,
+                payloadLength,
+                expectedPilot,
+                searchRadius,
+                onSyncProgress,
+                statusBoard,
+                frameKind);
+            return true;
+        }
+        catch (InvalidDataException)
+        {
+            warpedCursor = savedCursor;
+            logicalOffset = savedLogical;
+            headerOfdm = CreateHeaderOfdm(AlternateCarrierGrid(headerOfdm.CarrierGrid));
+            try
+            {
+                payload = DecodeHeaderPacketSynced(
+                    leftSamples,
+                    rightSamples,
+                    ref warpedCursor,
+                    ref logicalOffset,
+                    headerOfdm,
+                    payloadLength,
+                    expectedPilot,
+                    searchRadius,
+                    onSyncProgress,
+                    statusBoard,
+                    frameKind);
+                return true;
+            }
+            catch (InvalidDataException)
+            {
+                warpedCursor = savedCursor;
+                logicalOffset = savedLogical;
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
     /// ファイルヘッダー（無変調区間付き）を PCM バッファへ追記します。
     /// </summary>
     /// <param name="leftPcm">左チャネル出力 PCM バッファ。</param>
@@ -645,13 +725,17 @@ public sealed partial class FileWavCodec
             }
 
             meanAbsLlr = llrs.Length > 0 ? absSum / llrs.Length : 0.0;
-            payload = DecodeHeaderFromSoftLlrs(
-                llrs,
-                payloadLength,
-                rsByteLength,
-                out var viterbiMetrics,
-                out var rsMetrics,
-                out _);
+            if (!TryDecodeHeaderFromSoftLlrs(
+                    llrs,
+                    payloadLength,
+                    rsByteLength,
+                    out payload,
+                    out var viterbiMetrics,
+                    out var rsMetrics,
+                    out _))
+            {
+                return false;
+            }
             if (expectedPilot is not null && !HeaderPrefixMatches(payload, expectedPilot))
             {
                 return false;
@@ -708,14 +792,16 @@ public sealed partial class FileWavCodec
     /// <param name="rsMetrics">RS 復号の訂正メトリクス。</param>
     /// <param name="infoLlrs">畳み込み復号後の情報 LLR。</param>
     /// <returns>復元したヘッダーペイロード。</returns>
-    private static byte[] DecodeHeaderFromSoftLlrs(
+    private static bool TryDecodeHeaderFromSoftLlrs(
         double[] llrs,
         int payloadLength,
         int rsByteLength,
+        out byte[] payload,
         out ConvolutionalCode.DecodeMetrics viterbiMetrics,
         out RsEcc256.DecodeMetrics rsMetrics,
         out double[] infoLlrs)
     {
+        payload = Array.Empty<byte>();
         var rsEncoded = ConvolutionalCode.DecodeSoftToInfoLlrs(
             llrs,
             rsByteLength,
@@ -723,10 +809,14 @@ public sealed partial class FileWavCodec
             out viterbiMetrics,
             terminated: true,
             punctureRate: HeaderPunctureRate);
-        var paddedPayload = ApplyReedSolomonDecode(rsEncoded, out rsMetrics);
-        var payload = new byte[payloadLength];
+        if (!TryApplyReedSolomonDecode(rsEncoded, out var paddedPayload, out rsMetrics))
+        {
+            return false;
+        }
+
+        payload = new byte[payloadLength];
         Buffer.BlockCopy(paddedPayload, 0, payload, 0, payloadLength);
-        return payload;
+        return true;
     }
 
     /// <summary>

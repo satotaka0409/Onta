@@ -54,6 +54,12 @@ public sealed class StreamAudioFilePcmReader : IDisposable
             ? 1.0
             : Math.Clamp(_reader.Position / (double)_reader.Length, 0.0, 1.0);
 
+    /// <summary>入力ファイルの総再生時間（秒）です。</summary>
+    public double TotalSeconds => Math.Max(0.0, _reader.TotalTime.TotalSeconds);
+
+    /// <summary>現在の再生位置（秒）です。</summary>
+    public double CurrentSeconds => Math.Max(0.0, _reader.CurrentTime.TotalSeconds);
+
     /// <summary>
     /// 最大 frameCount フレームを読み、Complex の L/R 配列を返します。
     /// </summary>
