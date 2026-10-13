@@ -1,6 +1,6 @@
 # 音多 ClickOnce 配布
 
-`Onta_core` を **ClickOnce** で `Installer\Onta\` へ出力し、そのフォルダーを自己解凍形式のインストーラー `Installer\Onta-install-v<バージョン>.exe` にまとめます（バージョンは `Onta_core\Onta_core.csproj` の `<Version>`。例: `Onta-install-v1.0.0.exe`）。
+`Onta_core` を **ClickOnce** で `Installer\Onta\` へ出力し、そのフォルダーを自己解凍形式のインストーラー `Installer\Onta-install-v<バージョン>.exe` にまとめます（バージョンは `Onta_core\Onta_core.csproj` の `<Version>`。例: `Onta-install-v1.0.1.exe`）。
 **win-x64** と **win-arm64** の両方を同梱します。
 マニュアル（日本語 `Onta_manual\ja\*.md`・英語 `Onta_manual\en\*.md`）とスプラッシュ画像（`onta_splash_512x256.png`）も各アーキテクチャに同梱されます。
 
@@ -25,15 +25,15 @@ cd C:\proj\Onta\Installer
 
 成功すると `Installer\Onta\` に次が入り、同じ内容を自己解凍形式にした `Installer\Onta-install-v<バージョン>.exe` ができます（7-Zip の GUI 自己解凍。実行すると展開先を聞かれ、そこに `Onta` フォルダーができる）。
 
-| パス                                                               | 説明                                                            |
-| :----------------------------------------------------------------- | :-------------------------------------------------------------- |
-| `Install-Onta.cmd`                                                 | `Install-Onta.ps1` を起動する入口                               |
+| パス                                                               | 説明                                                                                                  |
+| :----------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `Install-Onta.cmd`                                                 | `Install-Onta.ps1` を起動する入口                                                                     |
 | `Install-Onta.ps1`                                                 | 表示言語とデスクトップショートカットの有無を選ばせて保存し、CPU を判定して該当する `setup.exe` を起動 |
-| `x64\setup.exe`                                                    | Intel / AMD 64bit 用 ClickOnce                                  |
-| `arm64\setup.exe`                                                  | Windows on ARM 用 ClickOnce                                     |
-| `x64\` / `arm64\` 配下の `Onta.application` / `Application Files\` | 各アーキテクチャの実体（`manual\` 含む）                        |
-| `README-ja.txt` / `README-en.txt`                                  | 配布先向けの短い説明（ソースは `dist-README-ja.txt` / `dist-README-en.txt`） |
-| `THIRD-PARTY-NOTICES.txt`                                          | 同梱サードパーティ（libopus）の著作権表示・ライセンス本文・免責 |
+| `x64\setup.exe`                                                    | Intel / AMD 64bit 用 ClickOnce                                                                        |
+| `arm64\setup.exe`                                                  | Windows on ARM 用 ClickOnce                                                                           |
+| `x64\` / `arm64\` 配下の `Onta.application` / `Application Files\` | 各アーキテクチャの実体（`manual\` 含む）                                                              |
+| `README-ja.txt` / `README-en.txt`                                  | 配布先向けの短い説明（ソースは `dist-README-ja.txt` / `dist-README-en.txt`）                          |
+| `THIRD-PARTY-NOTICES.txt`                                          | 同梱サードパーティ（libopus）の著作権表示・ライセンス本文・免責                                       |
 
 配布は `Onta-install-v<バージョン>.exe` 1 本で行います（USB / 共有フォルダへ `Onta` フォルダごとコピーしてもよい）。
 インストーラーは発行のたびに作り直します（同じバージョンなら上書き。バージョンを上げると別ファイルになり、古いものは残る）。
@@ -78,16 +78,16 @@ ClickOnce の `setup.exe` の画面には言語選択を足せないため、`In
 
 ## 同梱コンテンツ
 
-| ソース                                | インストール先（アプリ直下）     |
-| :------------------------------------ | :------------------------------- |
-| `Onta_manual\ja\*.md`                 | `manual\ja\`                     |
-| `Onta_manual\ja\picture\*.png`        | `manual\ja\picture\`             |
-| `.cursor\rules\*.mdc`（仕様 4 本）    | `manual\ja\specification\`       |
+| ソース                                | インストール先（アプリ直下）                                                                                 |
+| :------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
+| `Onta_manual\ja\*.md`                 | `manual\ja\`                                                                                                 |
+| `Onta_manual\ja\picture\*.png`        | `manual\ja\picture\`                                                                                         |
+| `.cursor\rules\*.mdc`（仕様 4 本）    | `manual\ja\specification\`                                                                                   |
 | `Installer\THIRD-PARTY-NOTICES.txt`   | `manual\THIRD-PARTY-NOTICES.txt`（日英共通。ClickOnce は同じ元ファイルを 2 か所へ同梱できないため 1 つだけ） |
-| `Onta_manual\en\*.md`                 | `manual\en\`                     |
-| `Onta_manual\en\picture\*.png`        | `manual\en\picture\`             |
-| `Onta_manual\99_licence.md`           | `manual\99_licence.md`           |
-| `Onta_manual\onta_splash_512x256.png` | `manual\onta_splash_512x256.png` |
+| `Onta_manual\en\*.md`                 | `manual\en\`                                                                                                 |
+| `Onta_manual\en\picture\*.png`        | `manual\en\picture\`                                                                                         |
+| `Onta_manual\99_licence.md`           | `manual\99_licence.md`                                                                                       |
+| `Onta_manual\onta_splash_512x256.png` | `manual\onta_splash_512x256.png`                                                                             |
 
 起動時にスプラッシュ画像を短時間表示します。
 

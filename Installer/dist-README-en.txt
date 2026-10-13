@@ -1,7 +1,7 @@
 Onta Installation
 
 How to install:
-  1. Run Onta-install-vX.Y.Z.exe (self-extracting installer, e.g. Onta-install-v1.0.0.exe), choose where to extract, and press "Extract". An Onta folder is created there
+  1. Run Onta-install-vX.Y.Z.exe (self-extracting installer, e.g. Onta-install-v1.0.1.exe), choose where to extract, and press "Extract". An Onta folder is created there
   2. Run Install-Onta.cmd in the Onta folder
   3. Choose the display language (日本語 / English). The initial choice is Japanese if Windows is set to Japanese, English otherwise
      You can also choose whether to create a desktop shortcut (checked by default)
